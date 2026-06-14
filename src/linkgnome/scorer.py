@@ -113,15 +113,24 @@ async def score_links(
                 link_groups[canonical] = []
             link_groups[canonical].append(post)
 
-    unique_urls = list(link_groups.keys())
+    card_titles: dict[str, str] = {}
+    fetch_urls: list[str] = []
+    for canonical_url, posts_group in link_groups.items():
+        card = next((p.card_title for p in posts_group if p.card_title), "")
+        if card:
+            card_titles[canonical_url] = card
+        else:
+            fetch_urls.append(canonical_url)
 
     titles: dict[str, str | None] = {}
-    if db and unique_urls:
-        titles = await fetch_all_titles(unique_urls, db)
+    if db and fetch_urls:
+        titles = await fetch_all_titles(fetch_urls, db)
 
     scored_links = []
     for canonical_url, posts_group in link_groups.items():
-        if titles.get(canonical_url) is None and db is not None:
+        title = card_titles.get(canonical_url) or titles.get(canonical_url) or canonical_url
+
+        if titles.get(canonical_url) is None and db is not None and canonical_url not in card_titles:
             cached = db.get_url_metadata(canonical_url)
             if cached and cached["status_code"] >= 400:
                 continue
@@ -142,8 +151,6 @@ async def score_links(
             for post in posts_group:
                 source_urls.add(post.id)
                 source_platforms.add(post.platform)
-
-            title = titles.get(canonical_url) or canonical_url
 
             scored_link = ScoredLink(
                 url=canonical_url,

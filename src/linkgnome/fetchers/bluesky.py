@@ -155,6 +155,12 @@ class BlueskyFetcher(BaseFetcher):
 
             urls = await self.extract_urls_from_post(post_data)
 
+            embed = post_data.get("embed", {})
+            card_title = ""
+            if embed.get("$type") == "app.bsky.embed.external#view":
+                external = embed.get("external", {})
+                card_title = (external.get("title") or "").strip()
+
             post = Post(
                 id=post_data.get("uri", ""),
                 platform=Platform.BLUESKY,
@@ -172,6 +178,7 @@ class BlueskyFetcher(BaseFetcher):
                 else None,
                 boost_count=boost_count,
                 like_count=like_count,
+                card_title=card_title,
                 raw_data=item,
             )
             return post

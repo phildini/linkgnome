@@ -227,6 +227,9 @@ class MastodonFetcher(BaseFetcher):
             boosts = original_data.get("reblogs_count", 0)
             likes = original_data.get("favourites_count", 0)
 
+            card = data.get("card", {})
+            card_title = (card.get("title") or "").strip() if card else ""
+
             post = Post(
                 id=str(data.get("id", "")),
                 platform=Platform.MASTODON,
@@ -240,6 +243,7 @@ class MastodonFetcher(BaseFetcher):
                 boosted_by=boosted_by,
                 boost_count=boosts,
                 like_count=likes,
+                card_title=card_title,
                 raw_data=data,
             )
             return post

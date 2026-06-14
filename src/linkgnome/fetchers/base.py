@@ -37,6 +37,7 @@ class Post:
     liked: bool = False
     boost_count: int = 0
     like_count: int = 0
+    card_title: str = ""
     raw_data: dict[str, Any] | None = None
 
 
