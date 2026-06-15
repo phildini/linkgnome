@@ -48,6 +48,31 @@ def _platform_normalize_scores(scored_links: list[ScoredLink]) -> list[ScoredLin
     return scored_links
 
 
+ARCHIVE_DOMAINS = {"archive.ph", "archive.is", "archive.fo", "archive.li"}
+
+
+def _is_archive_url(url: str) -> bool:
+    parsed = urlparse(url)
+    return parsed.netloc in ARCHIVE_DOMAINS
+
+
+def _parse_original_url(url: str) -> str | None:
+    """Extract original URL from an archive.ph-style URL.
+    
+    Handles: https://archive.ph/https://example.com/article
+    Returns None for hash-based archives where the original can't be extracted.
+    """
+    if not _is_archive_url(url):
+        return None
+    parsed = urlparse(url)
+    path = parsed.path.lstrip("/")
+    if not path:
+        return None
+    if path.startswith("https://") or path.startswith("http://"):
+        return path
+    return None
+
+
 def _is_noise_url(url: str) -> bool:
     """Check if URL is a noise/internal link that shouldn't be scored."""
     url_lower = url.lower()
@@ -113,6 +138,20 @@ async def score_links(
                 link_groups[canonical] = []
             link_groups[canonical].append(post)
 
+    # Archive URL merging: group archive URLs with their originals
+    original_to_archive: dict[str, str] = {}
+    for canonical_url in list(link_groups.keys()):
+        original_url = _parse_original_url(canonical_url)
+        if original_url:
+            original_norm = normalize_url(original_url)
+            if original_norm:
+                original_to_archive[original_norm] = canonical_url
+                if original_norm in link_groups:
+                    link_groups[original_norm].extend(link_groups[canonical_url])
+                else:
+                    link_groups[original_norm] = link_groups[canonical_url]
+                del link_groups[canonical_url]
+
     card_titles: dict[str, str] = {}
     fetch_urls: list[str] = []
     for canonical_url, posts_group in link_groups.items():
@@ -152,9 +191,10 @@ async def score_links(
                 source_urls.add(post.id)
                 source_platforms.add(post.platform)
 
+            display_url = original_to_archive.get(canonical_url, canonical_url)
             scored_link = ScoredLink(
-                url=canonical_url,
-                canonical_url=canonical_url,
+                url=display_url,
+                canonical_url=display_url,
                 score=round(score, 2),
                 post_count=original_count,
                 boost_count=boost_count,

@@ -2,7 +2,12 @@
 
 from datetime import datetime, timedelta, timezone
 from linkgnome.fetchers.base import Platform, Post
-from linkgnome.scorer import normalize_url, score_links
+from linkgnome.scorer import (
+    _is_archive_url,
+    _parse_original_url,
+    normalize_url,
+    score_links,
+)
 
 
 def _create_post(
@@ -226,3 +231,86 @@ class TestNormalizeUrl:
         url1 = "https://example.com/article?utm_source=twitter"
         url2 = "https://example.com/article/"
         assert normalize_url(url1) == normalize_url(url2)
+
+
+class TestArchiveMerging:
+    """Tests for archive.ph URL detection and merging."""
+
+    def test_detects_archive_url(self):
+        assert _is_archive_url("https://archive.ph/abc123")
+        assert _is_archive_url("https://archive.is/xyz")
+        assert not _is_archive_url("https://example.com/article")
+
+    def test_parses_original_from_url_based_archive(self):
+        result = _parse_original_url("https://archive.ph/https://example.com/article")
+        assert result == "https://example.com/article"
+
+    def test_returns_none_for_hash_archive(self):
+        result = _parse_original_url("https://archive.ph/abc123")
+        assert result is None
+
+    def test_returns_none_for_non_archive(self):
+        result = _parse_original_url("https://example.com/article")
+        assert result is None
+
+    def test_archive_alone_stays_separate(self):
+        posts = [
+            _create_post(
+                id="post-1",
+                urls=["https://archive.ph/https://example.com/article"],
+            )
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+        assert len(scored) == 1
+        assert scored[0].url == "https://archive.ph/https://example.com/article"
+
+    def test_archive_merges_with_original(self):
+        posts = [
+            _create_post(
+                id="post-1",
+                urls=["https://archive.ph/https://example.com/article"],
+            ),
+            _create_post(
+                id="post-2", urls=["https://example.com/article"]
+            ),
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+        assert len(scored) == 1
+        assert scored[0].url == "https://archive.ph/https://example.com/article"
+        assert scored[0].post_count == 2
+
+    def test_engagement_summed_with_archive(self):
+        posts = [
+            _create_post(
+                id="post-1",
+                urls=["https://archive.ph/https://example.com/article"],
+                like_count=3,
+            ),
+            _create_post(
+                id="post-2",
+                urls=["https://example.com/article"],
+                is_boost=True,
+            ),
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+        assert len(scored) == 1
+        assert scored[0].like_count == 3
+        assert scored[0].boost_count == 1
+        assert scored[0].post_count == 1
+        assert scored[0].url == "https://archive.ph/https://example.com/article"
+
+    def test_non_archive_links_unaffected(self):
+        posts = [
+            _create_post(id="post-1", urls=["https://example.com/a"]),
+            _create_post(id="post-2", urls=["https://example.com/b"]),
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+        assert len(scored) == 2
+
+    def test_hash_archive_not_merged(self):
+        posts = [
+            _create_post(id="post-1", urls=["https://archive.ph/abc123"]),
+            _create_post(id="post-2", urls=["https://example.com/article"]),
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+        assert len(scored) == 2
