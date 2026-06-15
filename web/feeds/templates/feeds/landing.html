@@ -1,25 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}LinkGnome — Your social feeds, distilled{% endblock %}
+{% block title %}LinkGnome — A link feed for the Fediverse and ATmosphere{% endblock %}
 {% block content %}
 
 <div class="max-w-4xl mx-auto">
   <section class="text-center py-16 md:py-24">
     <h1 class="text-4xl md:text-5xl font-bold tracking-tight">
-      Your social feeds,<br>
-      <span class="text-primary">distilled</span>.
+      A link feed for the<br>
+      <span class="text-primary">Fediverse and ATmosphere</span>.
     </h1>
     <p class="mt-6 text-lg text-base-content/70 max-w-2xl mx-auto leading-relaxed">
-      LinkGnome watches your Mastodon and Bluesky timelines and surfaces the links
-      your community is actually talking about — ranked by engagement, not recency.
-      No algorithm. No noise. Just the links your people are sharing.
+      LinkGnome watches Mastodon and Bluesky and surfaces the links
+      your community is actually talking about. The ranking algorithm is
+      <a href="https://github.com/phildini/linkgnome" class="link link-primary">open source</a>
+      — no black box, no mystery.
     </p>
-    {% if not user.is_authenticated %}
-      <div class="mt-8 flex items-center justify-center gap-4">
-        <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg">Get Started Free</a>
-        <a href="{% url 'feeds:pricing' %}" class="btn btn-ghost btn-lg">See Pricing</a>
-      </div>
-    {% else %}
+    {% if user.is_authenticated %}
       <div class="mt-8">
         <a href="{% url 'feeds:dashboard' %}" class="btn btn-primary btn-lg">Go to Your Dashboard</a>
       </div>
@@ -45,30 +41,28 @@
     {% endif %}
   </section>
 
-  <section class="mt-16 text-center pb-16">
-    <h2 class="text-2xl font-bold">How it works</h2>
-    <div class="grid md:grid-cols-3 gap-8 mt-8 text-left max-w-3xl mx-auto">
-      <div class="card bg-base-200/50">
-        <div class="card-body">
-          <div class="text-3xl mb-2">🔗</div>
-          <h3 class="font-semibold">Connect Your Accounts</h3>
-          <p class="text-sm text-base-content/60 mt-1">Link your Mastodon or Bluesky account. We never post — we just watch your timeline.</p>
+  <section class="mt-16 pb-16">
+    <h2 class="text-2xl font-bold text-center">How the algorithm works</h2>
+    <div class="max-w-2xl mx-auto mt-8 text-base-content/80 space-y-4">
+      <p>We score every link by engagement:</p>
+      <ul class="list-disc pl-6 space-y-1">
+        <li><strong>Shared in a post</strong>: 1 point</li>
+        <li><strong>Boosted</strong> (reblogged/retweeted): 0.5 points</li>
+        <li><strong>Liked</strong>: 0.25 points</li>
+      </ul>
+      <p class="mt-4">Then we apply a few corrections so the feed stays fair:</p>
+      <ul class="list-disc pl-6 space-y-1">
+        <li><strong>Time decay</strong>: newer links rank higher than older ones</li>
+        <li><strong>Platform balance</strong>: Mastodon and Bluesky get equal weight, so one platform can't dominate</li>
+        <li><strong>Deduplication</strong>: the same link shared many times counts once; archive.ph versions merge with the original</li>
+      </ul>
+      <p class="mt-4">That's the whole algorithm. <a href="https://github.com/phildini/linkgnome" class="link link-primary">Read the code on GitHub →</a></p>
+      {% if not user.is_authenticated %}
+        <div class="mt-8 flex items-center justify-center gap-4">
+          <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg">Get Started Free</a>
+          <a href="{% url 'feeds:pricing' %}" class="btn btn-ghost btn-lg">See Pricing</a>
         </div>
-      </div>
-      <div class="card bg-base-200/50">
-        <div class="card-body">
-          <div class="text-3xl mb-2">📊</div>
-          <h3 class="font-semibold">We Score Every Link</h3>
-          <p class="text-sm text-base-content/60 mt-1">Every link from the people you follow is scored by how many times it was shared, boosted, and liked.</p>
-        </div>
-      </div>
-      <div class="card bg-base-200/50">
-        <div class="card-body">
-          <div class="text-3xl mb-2">🎯</div>
-          <h3 class="font-semibold">See What Matters</h3>
-          <p class="text-sm text-base-content/60 mt-1">No more doomscrolling. Just a ranked list of links your community is talking about right now.</p>
-        </div>
-      </div>
+      {% endif %}
     </div>
   </section>
 </div>
@@ -76,7 +70,7 @@
 {% if not user.is_authenticated %}
   <div class="fixed bottom-0 left-0 right-0 bg-base-200/90 backdrop-blur border-t border-base-300 z-50">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-      <p class="text-sm font-medium">Your social feeds, distilled. <span class="text-base-content/50 font-normal">Get started free — no credit card.</span></p>
+      <p class="text-sm font-medium">A link feed for the Fediverse and ATmosphere. <span class="text-base-content/50 font-normal">Get started free — no credit card.</span></p>
       <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm shrink-0">Sign Up Free →</a>
     </div>
   </div>
