@@ -4,27 +4,25 @@
 {% block content %}
 
 <div class="max-w-4xl mx-auto">
-  <section class="text-center py-16 md:py-24">
-    <h1 class="text-4xl md:text-5xl font-bold tracking-tight">
+  <section class="text-center pt-8 pb-6">
+    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
       A link feed for the<br>
       <span class="text-primary">Fediverse and ATmosphere</span>.
     </h1>
-    <p class="mt-6 text-lg text-base-content/70 max-w-2xl mx-auto leading-relaxed">
+    <p class="mt-3 text-base text-base-content/60 max-w-xl mx-auto leading-relaxed">
       LinkGnome watches Mastodon and Bluesky and surfaces the links
-      your community is actually talking about. The ranking algorithm is
-      <a href="https://github.com/phildini/linkgnome" class="link link-primary">open source</a>
-      — no black box, no mystery.
+      your community is actually talking about — no black box, no mystery.
     </p>
     {% if user.is_authenticated %}
-      <div class="mt-8">
-        <a href="{% url 'feeds:dashboard' %}" class="btn btn-primary btn-lg">Go to Your Dashboard</a>
+      <div class="mt-4">
+        <a href="{% url 'feeds:dashboard' %}" class="btn btn-primary">Go to Your Dashboard</a>
       </div>
     {% endif %}
   </section>
 
-  <section class="mt-8" aria-label="Trending links across LinkGnome">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-xl font-semibold">Trending on LinkGnome</h2>
+  <section aria-label="Trending links across LinkGnome">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-lg font-semibold">Trending on LinkGnome</h2>
       <p class="text-xs text-base-content/40">Updated every 15 minutes · past 24 hours</p>
     </div>
     {% if public_links %}
@@ -41,26 +39,26 @@
     {% endif %}
   </section>
 
-  <section class="mt-16 pb-16">
-    <h2 class="text-2xl font-bold text-center">How the algorithm works</h2>
-    <div class="max-w-2xl mx-auto mt-8 text-base-content/80 space-y-4">
+  <section class="mt-10 pb-16">
+    <h2 class="text-lg font-bold text-center">How the algorithm works</h2>
+    <div class="max-w-xl mx-auto mt-6 text-sm text-base-content/60 space-y-3">
       <p>We score every link by engagement:</p>
-      <ul class="list-disc pl-6 space-y-1">
+      <ul class="list-disc pl-5 space-y-1">
         <li><strong>Shared in a post</strong>: 1 point</li>
-        <li><strong>Boosted</strong> (reblogged/retweeted): 0.5 points</li>
+        <li><strong>Boosted</strong>: 0.5 points</li>
         <li><strong>Liked</strong>: 0.25 points</li>
       </ul>
-      <p class="mt-4">Then we apply a few corrections so the feed stays fair:</p>
-      <ul class="list-disc pl-6 space-y-1">
-        <li><strong>Time decay</strong>: newer links rank higher than older ones</li>
-        <li><strong>Platform balance</strong>: Mastodon and Bluesky get equal weight, so one platform can't dominate</li>
-        <li><strong>Deduplication</strong>: the same link shared many times counts once; archive.ph versions merge with the original</li>
+      <p class="mt-3">Then we apply corrections so the feed stays fair:</p>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><strong>Time decay</strong>: newer links rank higher</li>
+        <li><strong>Platform balance</strong>: Mastodon and Bluesky get equal weight</li>
+        <li><strong>Deduplication</strong>: same link counted once; archive.ph versions merge</li>
       </ul>
-      <p class="mt-4">That's the whole algorithm. <a href="https://github.com/phildini/linkgnome" class="link link-primary">Read the code on GitHub →</a></p>
+      <p class="mt-3"><a href="https://github.com/phildini/linkgnome" class="link link-primary">Read the code on GitHub →</a></p>
       {% if not user.is_authenticated %}
-        <div class="mt-8 flex items-center justify-center gap-4">
-          <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg">Get Started Free</a>
-          <a href="{% url 'feeds:pricing' %}" class="btn btn-ghost btn-lg">See Pricing</a>
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <a href="{% url 'accounts:login' %}" class="btn btn-primary">Get Started Free</a>
+          <a href="{% url 'feeds:pricing' %}" class="btn btn-ghost">See Pricing</a>
         </div>
       {% endif %}
     </div>
@@ -69,9 +67,9 @@
 
 {% if not user.is_authenticated %}
   <div class="fixed bottom-0 left-0 right-0 bg-base-200/90 backdrop-blur border-t border-base-300 z-50">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-      <p class="text-sm font-medium">A link feed for the Fediverse and ATmosphere. <span class="text-base-content/50 font-normal">Get started free — no credit card.</span></p>
-      <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm shrink-0">Sign Up Free →</a>
+    <div class="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
+      <p class="text-xs font-medium">A link feed for the Fediverse and ATmosphere. <span class="text-base-content/50 font-normal">Get started free — no credit card.</span></p>
+      <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-xs shrink-0">Sign Up Free →</a>
     </div>
   </div>
 {% endif %}
