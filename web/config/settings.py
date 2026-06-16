@@ -34,7 +34,7 @@ INSTALLED_APPS = [
     "django.contrib.sites",
     "stagedoor",
     "django_q",
-    "accounts",
+    "accounts.apps.AccountsConfig",
     "feeds",
     "billing",
     "links",

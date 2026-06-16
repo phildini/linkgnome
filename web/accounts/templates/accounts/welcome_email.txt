@@ -1,0 +1,20 @@
+Hey {{ name }},
+
+Thanks for signing up. I'm Philip — I built LinkGnome and I'm running this beta personally.
+
+**What it is**
+LinkGnome watches Mastodon and Bluesky and surfaces the links your community is actually talking about — ranked by engagement, not recency. The ranking algorithm is open source.
+
+**What I'm testing**
+1. Is the public trending feed more useful than personalized curation of who you follow?
+2. Does showing the scoring algorithm build trust?
+
+**How to give feedback**
+DM me on Bluesky (https://bsky.app/profile/phildini.net) or Mastodon (https://wandering.shop/@phildini). Or just reply to this email.
+
+**What I'm asking**
+Use it when you remember. Reply when something breaks or surprises you. A one-line "this was confusing" is gold.
+
+Thanks for helping me figure this out.
+
+— Philip

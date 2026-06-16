@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}LinkGnome Beta{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <section class="text-center pt-8 pb-6">
+    <h1 class="text-3xl font-bold tracking-tight">LinkGnome Beta</h1>
+  </section>
+
+  <section class="card bg-base-100 shadow-xl">
+    <div class="card-body space-y-6 text-base-content/80">
+      <p>
+        I'm running a 4-week beta to test two things:
+      </p>
+      <ol class="list-decimal pl-5 space-y-2">
+        <li><strong>Is the public trending feed more useful than personalized curation of who you follow?</strong></li>
+        <li><strong>Does showing the scoring algorithm build trust?</strong> The fediverse is allergic to opaque ranking.</li>
+      </ol>
+
+      <div>
+        <h2 class="text-lg font-bold text-base-content">What LinkGnome is</h2>
+        <p class="mt-2">
+          LinkGnome watches Mastodon and Bluesky and surfaces the links your community is actually talking about — ranked by engagement, not recency. The ranking algorithm is open source — no black box, no mystery.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-bold text-base-content">What I'm asking of you</h2>
+        <ul class="list-disc pl-5 space-y-1 mt-2">
+          <li>Use LinkGnome when you remember over the next few weeks</li>
+          <li>Reply when something breaks or surprises you</li>
+          <li>Don't feel obligated to write a novel — a one-line "this was confusing" is gold</li>
+        </ul>
+      </div>
+
+      {% if not user.is_authenticated %}
+        <div class="text-center pt-2">
+          <a href="{% url 'accounts:login' %}" class="btn btn-primary">Get Started Free</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <p class="text-center text-base-content/40 mt-6">— Philip</p>
+</div>
+{% endblock %}
