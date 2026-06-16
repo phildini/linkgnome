@@ -55,6 +55,13 @@ class StagedoorLoginTest(TestCase):
         assert User.objects.filter(email="new@example.com").exists()
         user = User.objects.get(email="new@example.com")
         assert user.is_authenticated
+        from django.core import mail
+        assert len(mail.outbox) == 1
+        welcome_email = mail.outbox[0]
+        assert welcome_email.subject == "Welcome to LinkGnome beta"
+        assert welcome_email.to == ["new@example.com"]
+        assert "Hey " in welcome_email.body
+        assert "I'm Philip" in welcome_email.body
 
     def test_token_login_invalid_token(self):
         response = self.client.get(
