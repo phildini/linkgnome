@@ -60,6 +60,10 @@ def pricing(request):
     return render(request, "feeds/pricing.html", {"prices": prices})
 
 
+def beta(request):
+    return render(request, "feeds/beta.html")
+
+
 @login_required
 def dashboard(request):
     user = request.user

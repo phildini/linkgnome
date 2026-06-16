@@ -7,6 +7,7 @@ app_name = "feeds"
 urlpatterns = [
     path("", views.landing, name="landing"),
     path("pricing/", views.pricing, name="pricing"),
+    path("beta/", views.beta, name="beta"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("feeds/table/", views.feed_table, name="feed_table"),
     path("feeds/refresh/", views.refresh_feeds, name="refresh_feeds"),

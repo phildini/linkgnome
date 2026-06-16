@@ -118,3 +118,26 @@ class FeedTableTest(TestCase):
         response = self.client.get(reverse("feeds:feed_table"))
         assert response.status_code == 200
         assert b"ex.com" in response.content
+
+
+class BetaPageTest(TestCase):
+    def test_beta_page_loads(self):
+        response = self.client.get(reverse("feeds:beta"))
+        assert response.status_code == 200
+
+    def test_beta_page_contains_copy(self):
+        response = self.client.get(reverse("feeds:beta"))
+        assert b"LinkGnome Beta" in response.content
+        assert b"public trending feed" in response.content
+        assert b"opaque ranking" in response.content
+        assert b"ranking algorithm is open source" in response.content
+
+    def test_beta_page_shows_cta_when_unauthenticated(self):
+        response = self.client.get(reverse("feeds:beta"))
+        assert b"Get Started Free" in response.content
+
+    def test_beta_page_hides_cta_when_authenticated(self):
+        user = User.objects.create_user(username="beta_user", email="b@b.com", password="x")
+        self.client.force_login(user)
+        response = self.client.get(reverse("feeds:beta"))
+        assert b"Get Started Free" not in response.content
