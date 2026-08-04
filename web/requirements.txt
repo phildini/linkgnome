@@ -1,4 +1,4 @@
-Django>=5.1,<6.0
+Django>=5.2.15,<6.0
 gunicorn>=23.0.0
 django-q2>=1.7.0
 django-axes>=6.0.0
