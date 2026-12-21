@@ -3,9 +3,17 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
 
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   deploy-preview:
+    if: |
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: preview
     permissions:
       pull-requests: write
     env:
@@ -20,13 +28,7 @@ jobs:
           echo "app=linkgnome-pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
           echo "url=https://linkgnome-pr-${{ github.event.number }}.fly.dev" >> "$GITHUB_OUTPUT"
 
-      - name: Destroy preview (PR closed)
-        if: github.event.action == 'closed'
-        run: |
-          flyctl apps destroy "${{ steps.names.outputs.app }}" --yes 2>/dev/null || true
-
       - name: Create app
-        if: github.event.action != 'closed'
         run: |
           if flyctl apps create "${{ steps.names.outputs.app }}" --org galaxy-brain; then
             exit 0
@@ -38,7 +40,6 @@ jobs:
           exit 1
 
       - name: Set secrets
-        if: github.event.action != 'closed'
         run: |
           flyctl secrets set \
             --app "${{ steps.names.outputs.app }}" \
@@ -49,7 +50,6 @@ jobs:
             DATA_DIR="/data"
 
       - name: Deploy
-        if: github.event.action != 'closed'
         run: |
           flyctl deploy \
             --app "${{ steps.names.outputs.app }}" \
@@ -57,14 +57,28 @@ jobs:
             --strategy immediate
 
       - name: Comment PR
-        if: github.event.action != 'closed'
         uses: actions/github-script@v7
         with:
           script: |
             const url = '${{ steps.names.outputs.url }}';
+            const sha = '${{ github.event.pull_request.head.sha }}';
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `Preview deployed: [${url}](${url})`
+              body: `Preview deployed: [${url}](${url}) (${sha.slice(0, 7)})`
             });
+
+  destroy-preview:
+    if: |
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_ORG_API_TOKEN }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Destroy preview
+        run: |
+          flyctl apps destroy "linkgnome-pr-${{ github.event.number }}" --yes 2>/dev/null || true
