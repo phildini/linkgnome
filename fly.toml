@@ -5,11 +5,10 @@ primary_region = 'ord'
   dockerfile = 'web/Dockerfile'
 
 [env]
-  ALLOWED_HOSTS = '*'
-  CSRF_TRUSTED_ORIGINS = 'https://linkgnome.fly.dev'
+  ALLOWED_HOSTS = 'linkgno.me,www.linkgno.me,linkgnome.fly.dev'
+  CSRF_TRUSTED_ORIGINS = 'https://linkgno.me,https://www.linkgno.me,https://linkgnome.fly.dev'
   DATA_DIR = '/data'
   DJANGO_DEBUG = 'False'
-  DJANGO_SECRET_KEY = 'change-me-in-production'
 
 [http_service]
   internal_port = 8080

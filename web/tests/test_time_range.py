@@ -1,10 +1,9 @@
 """Tests for time range and plan gating in feeds views."""
 from datetime import datetime, timedelta, timezone
 
+from accounts.models import User
 from django.test import TestCase
 from django.urls import reverse
-
-from accounts.models import User
 from feeds.models import ScoredLink
 from feeds.views import _effective_time_range, _filter_links
 
@@ -12,8 +11,16 @@ NOW = datetime.now(timezone.utc)
 
 
 class EffectiveTimeRangeTest(TestCase):
-    def test_valid_ranges_accepted(self):
+    def test_free_user_limited_to_24h(self):
         user = User.objects.create_user(username="f", email="f@b.com", password="x")
+        for r in ("7d", "30d", "all"):
+            assert _effective_time_range(user, r) == "24h"
+        assert _effective_time_range(user, "24h") == "24h"
+
+    def test_paid_user_can_use_extended_ranges(self):
+        user = User.objects.create_user(
+            username="p", email="p@b.com", password="x", plan="gnome",
+        )
         for r in ("24h", "7d", "30d", "all"):
             assert _effective_time_range(user, r) == r
 

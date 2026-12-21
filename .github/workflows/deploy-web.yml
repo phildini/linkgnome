@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "src/**"
+      - "fly.toml"
+      - "pyproject.toml"
+      - "uv.lock"
       - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
 

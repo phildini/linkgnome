@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Refund Policy — LinkGnome{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-3xl font-bold">Refund Policy</h1>
+  <p class="text-sm text-base-content/60 mt-1">Last updated: December 21, 2026</p>
+
+  <div class="space-y-6 mt-6 text-sm leading-6 text-base-content/80">
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Free plan</h2>
+      <p>The Free plan costs nothing, so there is nothing to refund.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Gnome subscription</h2>
+      <p>The Gnome plan is $5 per month or $48 per year and renews automatically. You can cancel at any time from Settings → Manage subscription.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Cancellation</h2>
+      <p>Cancellation stops future renewals. You keep Gnome access until the end of the period you already paid for, then your account returns to the Free plan. We do not automatically refund the remainder of a period when you cancel.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Refunds</h2>
+      <p>If you are not satisfied with your first Gnome subscription, contact us within 14 days of the initial charge and we will refund it. After that window, payments are non-refundable except where required by law or where we terminate your paid account without cause.</p>
+      <p>To request a refund, email <a class="link link-primary" href="mailto:support@linkgno.me">support@linkgno.me</a> from the address on your account and include the charge date.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Failed payments</h2>
+      <p>If a renewal payment fails, Stripe will retry. We may limit Gnome features until the payment succeeds. You can update your payment method from Settings → Manage subscription.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Chargebacks</h2>
+      <p>Please contact us before filing a chargeback so we can help. Chargebacks may result in suspension of your account while the dispute is resolved.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Contact</h2>
+      <p>Billing questions: <a class="link link-primary" href="mailto:support@linkgno.me">support@linkgno.me</a>.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

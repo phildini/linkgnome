@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy — LinkGnome{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-3xl font-bold">Privacy Policy</h1>
+  <p class="text-sm text-base-content/60 mt-1">Last updated: December 21, 2026</p>
+
+  <div class="space-y-6 mt-6 text-sm leading-6 text-base-content/80">
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">What we collect</h2>
+      <ul class="list-disc pl-5 space-y-1">
+        <li>Your email address, used for magic-link login and service notices.</li>
+        <li>Social account identifiers and access tokens for the Mastodon and Bluesky accounts you connect. Tokens are encrypted at rest.</li>
+        <li>The public posts and links we read to build your feed, including engagement counts used for scoring.</li>
+        <li>Subscription identifiers and status from Stripe. We never receive or store full card numbers.</li>
+        <li>Basic usage analytics (pages viewed, approximate region, browser type) through Umami.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">How we use it</h2>
+      <p>We use this data to provide and improve the feed, authenticate you, process subscriptions, send service email, prevent abuse, and provide support. We do not sell personal data.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Who we share it with</h2>
+      <p>We share limited data with service providers that help us run LinkGnome: Stripe (payments), Postmark (email), Fly.io (hosting and database), and Umami (analytics). We may disclose data if required by law or to protect the service and its users.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Retention</h2>
+      <p>We keep account data while your account is active. If you delete your account, we remove your account and connected-account data, though backups and billing records may persist for a limited period where required for operations, tax, or legal obligations.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Security</h2>
+      <p>We use HTTPS, encrypt social access tokens at rest, and limit access to production systems. No system is perfectly secure; if we become aware of a breach affecting your data, we will notify you as required by law.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Your choices</h2>
+      <p>You can disconnect social accounts at any time in Settings. To request a copy of your data or deletion of your account, email <a class="link link-primary" href="mailto:support@linkgno.me">support@linkgno.me</a>.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Cookies</h2>
+      <p>We use cookies for login sessions and CSRF protection, and a small analytics script to understand usage. We do not use advertising cookies.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Children</h2>
+      <p>LinkGnome is not directed to children under 13, and we do not knowingly collect data from them.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Changes</h2>
+      <p>We may update this policy. If a change is material, we will post it here and, where appropriate, notify you by email.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">Contact</h2>
+      <p>Privacy questions: <a class="link link-primary" href="mailto:support@linkgno.me">support@linkgno.me</a>.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

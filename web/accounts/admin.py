@@ -2,16 +2,28 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from accounts.models import User, InstanceApp, MastodonAccount, BlueskyAccount
+from accounts.models import BlueskyAccount, InstanceApp, MastodonAccount, User
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ["username", "email", "plan", "email_verified", "is_active", "date_joined"]
-    list_filter = ["plan", "email_verified", "is_active"]
-    search_fields = ["username", "email"]
+    list_display = [
+        "username", "email", "plan", "subscription_status",
+        "email_verified", "is_active", "date_joined",
+    ]
+    list_filter = ["plan", "subscription_status", "email_verified", "is_active"]
+    search_fields = ["username", "email", "stripe_customer_id", "stripe_subscription_id"]
     fieldsets = BaseUserAdmin.fieldsets + (
-        ("LinkGnome", {"fields": ("plan", "stripe_customer_id", "email_verified", "last_refresh_at")}),
+        ("LinkGnome", {"fields": (
+            "plan",
+            "subscription_status",
+            "stripe_customer_id",
+            "stripe_subscription_id",
+            "current_period_end",
+            "cancel_at_period_end",
+            "email_verified",
+            "last_refresh_at",
+        )}),
     )
 
 

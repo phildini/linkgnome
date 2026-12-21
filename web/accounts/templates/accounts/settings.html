@@ -12,8 +12,15 @@
       <p>Plan: <span class="badge badge-primary">{{ user.plan|title }}</span>
         {% if user.plan == "free" %}
           <a href="{% url 'feeds:pricing' %}" class="link link-primary text-xs ml-2">Upgrade to Gnome →</a>
+        {% elif user.stripe_customer_id %}
+          <a href="{% url 'billing:portal' %}" class="link link-primary text-xs ml-2">Manage subscription →</a>
         {% endif %}
       </p>
+      {% if user.is_paid and user.subscription_status == "past_due" %}
+        <div class="alert alert-warning mt-2">Your last payment failed. Update your payment method to keep Gnome access.</div>
+      {% elif user.is_paid and user.cancel_at_period_end %}
+        <div class="alert alert-info mt-2">Your subscription is set to cancel at the end of the current period.</div>
+      {% endif %}
     </div>
   </div>
 
@@ -45,7 +52,7 @@
           {% if can_add_mastodon %}
             <a href="{% url 'accounts:connect_mastodon' %}" class="btn btn-primary btn-xs mt-2">+ Add Mastodon</a>
           {% else %}
-            <p class="text-xs text-base-content/50 mt-2">Upgrade to <a href="#" class="link link-primary">Gnome</a> ($5/mo) to connect more accounts.</p>
+            <p class="text-xs text-base-content/50 mt-2">Upgrade to <a href="{% url 'feeds:pricing' %}" class="link link-primary">Gnome</a> ($5/mo) to connect more accounts.</p>
           {% endif %}
         {% endif %}
       </div>
@@ -74,7 +81,7 @@
           {% if can_add_bluesky %}
             <a href="{% url 'accounts:connect_bluesky' %}" class="btn btn-primary btn-xs mt-2">+ Add Bluesky</a>
           {% else %}
-            <p class="text-xs text-base-content/50 mt-2">Upgrade to <a href="#" class="link link-primary">Gnome</a> ($5/mo) to connect more accounts.</p>
+            <p class="text-xs text-base-content/50 mt-2">Upgrade to <a href="{% url 'feeds:pricing' %}" class="link link-primary">Gnome</a> ($5/mo) to connect more accounts.</p>
           {% endif %}
         {% endif %}
       </div>

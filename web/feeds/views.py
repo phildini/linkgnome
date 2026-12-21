@@ -1,7 +1,10 @@
 """Feed views — landing, dashboard, HTMX endpoints."""
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone as dt_tz
+from datetime import datetime, timedelta
+from datetime import timezone as dt_tz
 
+from accounts.entitlements import get_limits
+from billing.models import Price
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import Paginator
@@ -12,7 +15,6 @@ from django.views.decorators.http import require_POST
 from django_q.tasks import async_task
 
 from feeds.models import FeedFetchJob, ScoredLink
-from billing.models import Price
 
 PAGE_SIZE = 25
 
@@ -26,7 +28,8 @@ TIME_RANGES = {
 
 def _effective_time_range(user, requested: str) -> str:
     """Return the actual time range a user can access."""
-    if requested in TIME_RANGES:
+    limits = get_limits(getattr(user, "plan", None))
+    if requested in limits.time_ranges:
         return requested
     return "24h"
 
@@ -64,9 +67,22 @@ def beta(request):
     return render(request, "feeds/beta.html")
 
 
+def terms(request):
+    return render(request, "feeds/legal/terms.html")
+
+
+def privacy(request):
+    return render(request, "feeds/legal/privacy.html")
+
+
+def refunds(request):
+    return render(request, "feeds/legal/refunds.html")
+
+
 @login_required
 def dashboard(request):
     user = request.user
+    limits = get_limits(user.plan)
     platform = request.GET.get("platform", "all")
     time_range = _effective_time_range(user, request.GET.get("range", "24h"))
     links = _filter_links(user, platform, time_range)
@@ -85,12 +101,14 @@ def dashboard(request):
         "is_activated": user.is_fully_activated,
         "current_platform": platform,
         "current_range": time_range,
+        "allowed_ranges": limits.time_ranges,
     })
 
 
 @login_required
 def feed_table(request):
     user = request.user
+    limits = get_limits(user.plan)
     platform = request.GET.get("platform", "all")
     time_range = _effective_time_range(user, request.GET.get("range", "24h"))
     links = _filter_links(user, platform, time_range)
@@ -100,6 +118,7 @@ def feed_table(request):
         "links": page,
         "current_platform": platform,
         "current_range": time_range,
+        "allowed_ranges": limits.time_ranges,
     }
 
     if request.headers.get("HX-Request"):
@@ -165,7 +184,13 @@ def feed_status(request):
         links = _filter_links(user, platform, time_range)
         paginator = Paginator(links, PAGE_SIZE)
         page = paginator.get_page(1)
-        ctx = {"links": page, "current_platform": platform, "current_range": time_range}
+        limits = get_limits(user.plan)
+        ctx = {
+            "links": page,
+            "current_platform": platform,
+            "current_range": time_range,
+            "allowed_ranges": limits.time_ranges,
+        }
         content = render(request, "feeds/feed_content.html", ctx)
         oob = render(request, "feeds/filter_oob.html", ctx)
         return HttpResponse(content.content + oob.content)
