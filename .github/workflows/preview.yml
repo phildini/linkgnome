@@ -23,17 +23,17 @@ jobs:
       - name: Destroy preview (PR closed)
         if: github.event.action == 'closed'
         run: |
-          fly apps destroy "${{ steps.names.outputs.app }}" --yes 2>/dev/null || true
+          flyctl apps destroy "${{ steps.names.outputs.app }}" --yes 2>/dev/null || true
 
       - name: Create app
         if: github.event.action != 'closed'
         run: |
-          fly apps create "${{ steps.names.outputs.app }}" --org galaxy-brain 2>/dev/null || true
+          flyctl apps create "${{ steps.names.outputs.app }}" --org galaxy-brain 2>/dev/null || true
 
       - name: Set secrets
         if: github.event.action != 'closed'
         run: |
-          fly secrets set \
+          flyctl secrets set \
             --app "${{ steps.names.outputs.app }}" \
             DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
             DJANGO_DEBUG="True" \
@@ -44,7 +44,7 @@ jobs:
       - name: Deploy
         if: github.event.action != 'closed'
         run: |
-          fly deploy \
+          flyctl deploy \
             --app "${{ steps.names.outputs.app }}" \
             --config fly.toml \
             --strategy immediate
