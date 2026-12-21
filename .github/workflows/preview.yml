@@ -12,6 +12,7 @@ jobs:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Set app name
         id: names
@@ -27,7 +28,7 @@ jobs:
       - name: Create app
         if: github.event.action != 'closed'
         run: |
-          fly apps create "${{ steps.names.outputs.app }}" --org personal 2>/dev/null || true
+          fly apps create "${{ steps.names.outputs.app }}" --org galaxy-brain 2>/dev/null || true
 
       - name: Set secrets
         if: github.event.action != 'closed'
