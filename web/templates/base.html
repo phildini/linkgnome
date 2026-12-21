@@ -74,6 +74,20 @@
   <main id="main-content" class="container mx-auto px-4 pb-12 pt-6" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="border-t border-base-300 mt-4">
+    <div class="container mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-base-content/60">
+      <p>&copy; {% now "Y" %} LinkGnome</p>
+      <nav class="flex flex-wrap items-center justify-center gap-4" aria-label="Legal and support">
+        <a href="{% url 'feeds:pricing' %}" class="link link-hover">Pricing</a>
+        <a href="{% url 'feeds:terms' %}" class="link link-hover">Terms</a>
+        <a href="{% url 'feeds:privacy' %}" class="link link-hover">Privacy</a>
+        <a href="{% url 'feeds:refunds' %}" class="link link-hover">Refunds</a>
+        <a href="mailto:support@linkgno.me" class="link link-hover">Contact</a>
+      </nav>
+    </div>
+  </footer>
+
   <script defer src="https://analytics.civic.band/sunshine" data-website-id="20b9bb09-8f08-42df-b0b7-2c62636493f3"></script>
 </body>
 </html>

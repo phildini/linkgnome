@@ -46,11 +46,11 @@ make web-build-css  # tailwind --minify
 ## Key quirks
 
 - **Web tests need env vars:** `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DATA_DIR`, `LINKGNOME_CACHE_PATH` (see CI workflow).
-- **`web/requirements.txt` is stale** — ignore it, use `pyproject.toml` and `uv.lock`.
 - **Docker build context is repo root** (not `web/`), `fly.toml` sets `dockerfile = 'web/Dockerfile'`.
 - **Cache backend is DatabaseCache** — `createcachetable` runs in entrypoint.
-- **Data migrations exist:** `accounts.0003_set_site_domain` (sets `linkgno.me`), `billing.0003_seed_prices` (seeds Gnome $5/mo + $50/yr).
-- **Stripe:** driven by `Price` model (manage via admin), requires `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` env vars.
+- **Data migrations exist:** `accounts.0003_set_site_domain` (sets `linkgno.me`), `billing.0003_seed_prices` (seeds Gnome $5/mo + $50/yr), `billing.0005_align_annual_price` (moves annual to $48).
+- **Plan entitlements:** single source of truth is `web/accounts/entitlements.py` (account limits + allowed time ranges). Update it before changing pricing copy.
+- **Stripe:** driven by `Price` model; `sync_stripe_prices` creates Products/Prices and fills `stripe_price_id`. Requires `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET`. Plan changes happen **only** in `billing/webhook.py`; the checkout success page is display-only.
 - **Postmark email:** auto-detected from `POSTMARK_TOKEN` env var.
 - **gnome daisyUI theme** defined in `web/tailwind.config.js` — green/earthy.
 - **Entrypoint:** `web/docker-entrypoint.sh` runs migrate → createcachetable → qcluster → gunicorn.

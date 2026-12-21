@@ -6,6 +6,8 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from accounts.entitlements import FREE_PLAN, PAID_PLAN, get_limits
+
 
 def _get_fernet() -> Fernet:
     """Build a Fernet cipher from Django's SECRET_KEY."""
@@ -31,25 +33,43 @@ class EncryptedField(models.TextField):
 
 
 class User(AbstractUser):
-    plan = models.CharField(max_length=20, default="free", choices=[
+    plan = models.CharField(max_length=20, default=FREE_PLAN, choices=[
+        (FREE_PLAN, "Free"),
+        (PAID_PLAN, "Gnome"),
+    ])
+    subscription_status = models.CharField(max_length=20, default="free", choices=[
         ("free", "Free"),
-        ("gnome", "Gnome"),
+        ("active", "Active"),
+        ("trialing", "Trialing"),
+        ("past_due", "Past due"),
+        ("canceled", "Canceled"),
     ])
     stripe_customer_id = models.CharField(max_length=100, blank=True)
+    stripe_subscription_id = models.CharField(max_length=100, blank=True)
+    current_period_end = models.DateTimeField(null=True, blank=True)
+    cancel_at_period_end = models.BooleanField(default=False)
     last_refresh_at = models.DateTimeField(null=True, blank=True)
     email_verified = models.BooleanField(default=False)
 
     @property
     def max_mastodon_accounts(self) -> int:
-        return {"free": 1, "gnome": 999}[self.plan]
+        return get_limits(self.plan).max_mastodon_accounts
 
     @property
     def max_bluesky_accounts(self) -> int:
-        return {"free": 1, "gnome": 999}[self.plan]
+        return get_limits(self.plan).max_bluesky_accounts
 
     @property
     def refresh_cooldown_seconds(self) -> int:
-        return 300
+        return get_limits(self.plan).refresh_cooldown_seconds
+
+    @property
+    def allowed_time_ranges(self) -> tuple[str, ...]:
+        return get_limits(self.plan).time_ranges
+
+    @property
+    def is_paid(self) -> bool:
+        return self.plan == PAID_PLAN
 
     @property
     def is_fully_activated(self) -> bool:

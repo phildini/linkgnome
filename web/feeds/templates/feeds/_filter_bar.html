@@ -29,19 +29,27 @@
      hx-target="#feed-content"
      hx-swap="outerHTML"
      hx-push-url="{% url 'feeds:dashboard' %}?range=24h&platform={{ current_platform }}">24h</a>
-  <a href="{% url 'feeds:dashboard' %}?range=7d&platform={{ current_platform }}"
-     class="btn btn-xs join-item gnome-btn-filter {% if current_range == '7d' %}btn-active{% endif %}"
-     hx-get="{% url 'feeds:feed_table' %}?range=7d&platform={{ current_platform }}"
-     hx-target="#feed-content"
-     hx-swap="outerHTML"
-     hx-push-url="{% url 'feeds:dashboard' %}?range=7d&platform={{ current_platform }}">7d</a>
-  {% if user.plan == 'wizard' %}
+  {% if '7d' in allowed_ranges %}
+    <a href="{% url 'feeds:dashboard' %}?range=7d&platform={{ current_platform }}"
+       class="btn btn-xs join-item gnome-btn-filter {% if current_range == '7d' %}btn-active{% endif %}"
+       hx-get="{% url 'feeds:feed_table' %}?range=7d&platform={{ current_platform }}"
+       hx-target="#feed-content"
+       hx-swap="outerHTML"
+       hx-push-url="{% url 'feeds:dashboard' %}?range=7d&platform={{ current_platform }}">7d</a>
+  {% else %}
+    <a href="{% url 'feeds:pricing' %}"
+       class="btn btn-xs join-item gnome-btn-filter"
+       title="Upgrade to Gnome for 7-day history">7d+</a>
+  {% endif %}
+  {% if '30d' in allowed_ranges %}
     <a href="{% url 'feeds:dashboard' %}?range=30d&platform={{ current_platform }}"
        class="btn btn-xs join-item gnome-btn-filter {% if current_range == '30d' %}btn-active{% endif %}"
        hx-get="{% url 'feeds:feed_table' %}?range=30d&platform={{ current_platform }}"
        hx-target="#feed-content"
        hx-swap="outerHTML"
        hx-push-url="{% url 'feeds:dashboard' %}?range=30d&platform={{ current_platform }}">30d</a>
+  {% endif %}
+  {% if 'all' in allowed_ranges %}
     <a href="{% url 'feeds:dashboard' %}?range=all&platform={{ current_platform }}"
        class="btn btn-xs join-item gnome-btn-filter {% if current_range == 'all' %}btn-active{% endif %}"
        hx-get="{% url 'feeds:feed_table' %}?range=all&platform={{ current_platform }}"

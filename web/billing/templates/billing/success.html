@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Checkout — LinkGnome{% endblock %}
+{% block content %}
+<div class="flex items-center justify-center min-h-[60vh]">
+  <div class="card w-full max-w-md bg-base-100 shadow-xl">
+    <div class="card-body text-center">
+      <h2 class="card-title text-2xl font-bold justify-center">Thanks for subscribing</h2>
+      <p class="text-base-content/60 mt-2">
+        Stripe is confirming your payment. Your Gnome plan will activate as soon
+        as the payment confirmation reaches us — usually within a few seconds.
+      </p>
+      <p class="text-sm text-base-content/40 mt-2">
+        If your plan still shows Free after a minute, refresh this page or
+        contact support and we'll sort it out.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2 justify-center mt-6">
+        <a href="{% url 'feeds:dashboard' %}" class="btn btn-primary">Go to Dashboard</a>
+        <a href="{% url 'accounts:settings' %}" class="btn btn-ghost">View Settings</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

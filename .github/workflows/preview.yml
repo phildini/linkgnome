@@ -1,7 +1,7 @@
 name: PR Preview
 on:
   pull_request:
-    types: [opened, synchronize, closed]
+    types: [opened, synchronize, reopened, closed]
 
 jobs:
   deploy-preview:
@@ -16,40 +16,18 @@ jobs:
       - name: Set app name
         id: names
         run: |
-          echo "app=linkgnome-pr-${{ github.event.number }}" >> $GITHUB_OUTPUT
-          echo "url=https://linkgnome-pr-${{ github.event.number }}.fly.dev" >> $GITHUB_OUTPUT
-          echo "volume=litefs_data_pr_${{ github.event.number }}" >> $GITHUB_OUTPUT
-
-      - name: Patch fly.toml for PR preview
-        if: github.event.action != 'closed'
-        run: |
-          sed -i "s/source = 'litefs_data'/source = '${{ steps.names.outputs.volume }}'/" web/fly.toml
-          echo "Patched fly.toml mount source to ${{ steps.names.outputs.volume }}"
+          echo "app=linkgnome-pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+          echo "url=https://linkgnome-pr-${{ github.event.number }}.fly.dev" >> "$GITHUB_OUTPUT"
 
       - name: Destroy preview (PR closed)
         if: github.event.action == 'closed'
         run: |
-          VOLUMES=$(fly volumes list --app "${{ steps.names.outputs.app }}" --json 2>/dev/null | python3 -c "import sys,json; [print(v['id']) for v in json.load(sys.stdin)]" 2>/dev/null || true)
-          for VOL_ID in $VOLUMES; do
-            fly volumes delete "$VOL_ID" --yes 2>/dev/null || true
-          done
           fly apps destroy "${{ steps.names.outputs.app }}" --yes 2>/dev/null || true
 
       - name: Create app
         if: github.event.action != 'closed'
         run: |
           fly apps create "${{ steps.names.outputs.app }}" --org personal 2>/dev/null || true
-
-      - name: Create LiteFS volume
-        if: github.event.action != 'closed'
-        run: |
-          EXISTING=$(fly volumes list --app "${{ steps.names.outputs.app }}" --json 2>/dev/null | python3 -c "import sys,json; vols=json.load(sys.stdin); print('yes') if vols else print('no')" 2>/dev/null || echo "no")
-          if [ "$EXISTING" = "no" ]; then
-            fly volumes create "${{ steps.names.outputs.volume }}" \
-              --app "${{ steps.names.outputs.app }}" \
-              --size 1 \
-              --region iad
-          fi
 
       - name: Set secrets
         if: github.event.action != 'closed'
@@ -67,7 +45,7 @@ jobs:
         run: |
           fly deploy \
             --app "${{ steps.names.outputs.app }}" \
-            --config web/fly.toml \
+            --config fly.toml \
             --strategy immediate
 
       - name: Comment PR
@@ -80,5 +58,5 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `🚀 Preview deployed: [${url}](${url})`
+              body: `Preview deployed: [${url}](${url})`
             });

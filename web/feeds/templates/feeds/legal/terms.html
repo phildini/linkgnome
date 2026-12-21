@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Terms of Service — LinkGnome{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-3xl font-bold">Terms of Service</h1>
+  <p class="text-sm text-base-content/60 mt-1">Last updated: December 21, 2026</p>
+
+  <div class="space-y-6 mt-6 text-sm leading-6 text-base-content/80">
+    <p>These terms govern your use of LinkGnome (the "service"). By creating an account or using the service, you agree to them.</p>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">1. The service</h2>
+      <p>LinkGnome reads the public timelines of social accounts you connect, scores the links people share, and presents a personalized feed. LinkGnome only reads your timeline; it does not post, boost, follow, or message on your behalf.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">2. Accounts</h2>
+      <p>We use passwordless email login. You are responsible for keeping access to your email account secure and for activity under your LinkGnome account. You must be old enough to use the connected social networks and at least 13 years old.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">3. Subscriptions and billing</h2>
+      <p>The Free plan is available at no charge. The Gnome plan is $5 per month or $48 per year, billed in advance through Stripe. Subscriptions renew automatically until cancelled. Prices are in US dollars and exclude any applicable taxes, which may be added at checkout.</p>
+      <p>By subscribing, you authorize us and Stripe to charge your payment method on each renewal date.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">4. Cancellation</h2>
+      <p>You can cancel at any time from Settings → Manage subscription. Cancellation stops future renewals. Your Gnome access continues until the end of the period you already paid for, then your account returns to the Free plan. See our <a class="link link-primary" href="{% url 'feeds:refunds' %}">Refund Policy</a>.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">5. Acceptable use</h2>
+      <p>Do not use LinkGnome to break the law, infringe others' rights, scrape or overload third-party services, attempt to bypass plan limits, disrupt the service, or access accounts that are not yours. We may suspend or terminate accounts that violate these terms.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">6. Third-party services</h2>
+      <p>LinkGnome connects to Mastodon and Bluesky. Your use of those networks is governed by their own terms. We also use Stripe for payments, Postmark for email, Fly.io for hosting, and Umami for analytics. We are not responsible for third-party services.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">7. Availability and changes</h2>
+      <p>The service is provided as-is and may change, be interrupted, or be discontinued. We may add, modify, or remove features. If we make a material change to paid features, we will give reasonable notice.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">8. Disclaimers</h2>
+      <p>To the maximum extent permitted by law, LinkGnome is provided without warranties of any kind, including merchantability, fitness for a particular purpose, and non-infringement. We do not guarantee that any link is accurate, safe, or current.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">9. Limitation of liability</h2>
+      <p>To the maximum extent permitted by law, we are not liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits or data. Our total liability for any claim is limited to the amount you paid us in the twelve months before the claim.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">10. Termination</h2>
+      <p>You may stop using the service at any time. We may suspend or terminate access if you violate these terms or if required by law. If we terminate your paid account without cause, we will refund the unused portion of your current period.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">11. Governing law</h2>
+      <p>These terms are governed by the laws of the State of Oregon, without regard to conflict-of-law rules. Any dispute will be handled in the state or federal courts located in Oregon.</p>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold text-base-content">12. Contact</h2>
+      <p>Questions about these terms: <a class="link link-primary" href="mailto:support@linkgno.me">support@linkgno.me</a>.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
