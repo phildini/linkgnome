@@ -51,6 +51,30 @@ emails are printed to the console unless `POSTMARK_TOKEN` is set.
 | `DEFAULT_FROM_EMAIL` | Sender for magic links and welcome emails. |
 | `STRIPE_SECRET_KEY` | Stripe API key. Billing is disabled when unset. |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for `/stripe/webhook/`. |
+| `OIDC_ENDPOINT` | OIDC issuer/base URL, default `https://auth.galaxybrain.co`. |
+| `OIDC_CLIENT_ID` | Staff OIDC client ID (Pocket ID). |
+| `OIDC_CLIENT_SECRET` | Staff OIDC client secret. |
+| `OIDC_AUTHORIZATION_URL` | Optional explicit authorization endpoint. |
+| `OIDC_TOKEN_URL` | Optional explicit token endpoint. |
+| `OIDC_USERINFO_URL` | Optional explicit userinfo endpoint. |
+| `OIDC_JWKS_URL` | Optional explicit JWKS URI. |
+| `OIDC_ADMIN_GROUPS` | Comma-separated OIDC groups that grant Django staff/superuser, default `admins`. |
+
+## Staff OIDC login
+
+Staff sign in through Pocket ID / OIDC. Configure the app in the identity
+provider with redirect URI `https://<app-host>/complete/oidc` (local:
+`http://localhost:8000/complete/oidc`).
+
+- Login URL: `/login/oidc` (no trailing slash)
+- Callback URL: `/complete/oidc`
+- `/admin/login/` redirects to the OIDC flow when `OIDC_CLIENT_ID` and
+  `OIDC_CLIENT_SECRET` are set, and falls back to the Django admin login form
+  otherwise.
+- If the OIDC email matches an existing user, the login is associated with that
+  account.
+- Users in a group listed in `OIDC_ADMIN_GROUPS` (default `admins`) are granted
+  `is_staff` and `is_superuser`; other OIDC users still log in normally.
 
 ## Billing
 
