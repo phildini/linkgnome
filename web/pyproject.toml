@@ -21,6 +21,7 @@ dependencies = [
     "httpx>=0.27.0",
     "whitenoise>=6.0.0",
     "stripe>=11.0.0",
+    "social-auth-app-django>=8.3.0",
 ]
 
 [tool.uv.sources]
