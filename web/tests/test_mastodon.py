@@ -1,6 +1,11 @@
 """Tests for Mastodon OAuth helpers."""
+from importlib import import_module
+from unittest.mock import patch
+
 import respx
+from django.apps import apps
 from django.test import TestCase
+from django.urls import reverse
 
 from accounts.mastodon import (
     register_instance_app,
@@ -9,7 +14,7 @@ from accounts.mastodon import (
     fetch_identity,
     clear_instance_cache,
 )
-from accounts.models import InstanceApp
+from accounts.models import InstanceApp, MastodonAccount, User
 
 
 class RegisterInstanceAppTest(TestCase):
@@ -60,7 +65,7 @@ class BuildAuthorizeUrlTest(TestCase):
         assert "client_id=client123" in url
         assert "redirect_uri=https%3A%2F%2Fexample.com%2Fcb" in url
         assert "response_type=code" in url
-        assert "scope=read%3Astatuses+read%3Anotifications" in url
+        assert "scope=read%3Aaccounts+read%3Astatuses+read%3Anotifications" in url
 
 
 @respx.mock
@@ -101,3 +106,117 @@ class FetchIdentityTest(TestCase):
         respx.get(f"{url}/api/v1/accounts/verify_credentials").respond(403)
         with self.assertRaises(Exception):
             fetch_identity(url, "bad_token")
+
+
+class MastodonCallbackTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="masto_user", email="m@example.com", password="x"
+        )
+        self.client.force_login(self.user)
+        session = self.client.session
+        session["mastodon_state"] = {
+            "instance_url": "https://mastodon.social",
+            "client_id": "cid",
+            "client_secret": "csec",
+        }
+        session.save()
+
+    def test_callback_fetches_identity_when_token_response_lacks_it(self):
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "42",
+                    "mastodon_username": "alice",
+                },
+            ) as fetch,
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 302
+        fetch.assert_called_once_with("https://mastodon.social", "token_abc")
+        account = MastodonAccount.objects.get(user=self.user)
+        assert account.mastodon_user_id == "42"
+        assert account.mastodon_username == "alice"
+        assert account.access_token == "token_abc"
+
+    def test_callback_fails_when_identity_fetch_fails(self):
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                side_effect=Exception("verify failed"),
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 200
+        assert not MastodonAccount.objects.filter(user=self.user).exists()
+
+
+class BackfillMastodonIdentityMigrationTest(TestCase):
+    def test_backfills_blank_identity_fields(self):
+        migration = import_module(
+            "accounts.migrations.0005_backfill_mastodon_identity"
+        )
+        user = User.objects.create_user(
+            username="backfill", email="b@example.com", password="x"
+        )
+        account = MastodonAccount.objects.create(
+            user=user,
+            instance_url="https://mastodon.social",
+            access_token="token_abc",
+            mastodon_user_id="",
+            mastodon_username="",
+        )
+        with patch(
+            "accounts.mastodon.fetch_identity_fields",
+            return_value={
+                "mastodon_user_id": "42",
+                "mastodon_username": "alice",
+            },
+        ) as fetch:
+            migration.backfill_mastodon_identities(apps, None)
+
+        fetch.assert_called_once_with(
+            "https://mastodon.social", "token_abc", timeout=10.0
+        )
+        account.refresh_from_db()
+        assert account.mastodon_user_id == "42"
+        assert account.mastodon_username == "alice"
+
+    def test_migration_skips_accounts_that_fail_identity_lookup(self):
+        migration = import_module(
+            "accounts.migrations.0005_backfill_mastodon_identity"
+        )
+        user = User.objects.create_user(
+            username="backfill_fail", email="bf@example.com", password="x"
+        )
+        account = MastodonAccount.objects.create(
+            user=user,
+            instance_url="https://mastodon.social",
+            access_token="token_abc",
+            mastodon_user_id="",
+            mastodon_username="",
+        )
+        with patch(
+            "accounts.mastodon.fetch_identity_fields",
+            side_effect=Exception("403 outside authorized scopes"),
+        ):
+            migration.backfill_mastodon_identities(apps, None)
+
+        account.refresh_from_db()
+        assert account.mastodon_user_id == ""
+        assert account.mastodon_username == ""

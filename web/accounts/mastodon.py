@@ -4,7 +4,7 @@ import httpx
 from accounts.models import InstanceApp
 
 
-MASTODON_SCOPES = "read:statuses read:notifications"
+MASTODON_SCOPES = "read:accounts read:statuses read:notifications"
 
 
 def register_instance_app(instance_url: str, callback_url: str) -> dict:
@@ -81,12 +81,25 @@ def exchange_code(
         return response.json()
 
 
-def fetch_identity(instance_url: str, access_token: str) -> dict:
+def fetch_identity(
+    instance_url: str, access_token: str, timeout: float = 30.0
+) -> dict:
     """Fetch the authenticated user's Mastodon identity."""
-    with httpx.Client(timeout=30.0) as client:
+    with httpx.Client(timeout=timeout) as client:
         response = client.get(
             f"{instance_url}/api/v1/accounts/verify_credentials",
             headers={"Authorization": f"Bearer {access_token}"},
         )
         response.raise_for_status()
         return response.json()
+
+
+def fetch_identity_fields(
+    instance_url: str, access_token: str, timeout: float = 30.0
+) -> dict[str, str]:
+    """Fetch the Mastodon account ID and username for a token."""
+    identity = fetch_identity(instance_url, access_token, timeout=timeout)
+    return {
+        "mastodon_user_id": str(identity.get("id") or ""),
+        "mastodon_username": identity.get("username") or identity.get("acct") or "",
+    }

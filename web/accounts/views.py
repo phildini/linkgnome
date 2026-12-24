@@ -17,6 +17,7 @@ from accounts.mastodon import (
     build_authorize_url,
     clear_instance_cache,
     exchange_code,
+    fetch_identity_fields,
     register_instance_app,
 )
 from accounts.models import BlueskyAccount, MastodonAccount
@@ -130,16 +131,29 @@ def mastodon_callback(request):
             "error": str(e),
         })
 
-    mastodon_user_id = token_data.get("id", "")
-    mastodon_username = token_data.get("username", "")
+    access_token = token_data["access_token"]
+    mastodon_user_id = str(token_data.get("id") or "")
+    mastodon_username = token_data.get("username") or ""
     me_field = token_data.get("me", "")
     if not mastodon_username and me_field:
         mastodon_username = me_field.rstrip("/").split("/")[-1]
 
+    if not mastodon_user_id or not mastodon_username:
+        try:
+            identity = fetch_identity_fields(state["instance_url"], access_token)
+        except Exception as e:
+            logger.exception("Failed to fetch Mastodon identity")
+            return render(request, "accounts/connect_failed.html", {
+                "platform": "Mastodon",
+                "error": str(e),
+            })
+        mastodon_user_id = identity["mastodon_user_id"] or mastodon_user_id
+        mastodon_username = identity["mastodon_username"] or mastodon_username
+
     MastodonAccount.objects.create(
         user=request.user,
         instance_url=state["instance_url"],
-        access_token=token_data["access_token"],
+        access_token=access_token,
         mastodon_user_id=mastodon_user_id,
         mastodon_username=mastodon_username,
         is_active=True,
