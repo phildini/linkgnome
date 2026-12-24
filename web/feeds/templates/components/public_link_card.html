@@ -9,7 +9,19 @@
         {% if "bluesky" in link.platform %}
           <span class="badge badge-sm font-mono gnome-badge-b">B</span>
         {% endif %}
-        <span class="badge badge-sm font-mono gnome-badge-score">{{ link.score|floatformat:0 }}</span>
+        <span class="gnome-score-tip">
+          <span class="badge badge-sm font-mono gnome-badge-score" aria-label="Score: {{ link.score|floatformat:0 }}">{{ link.score|floatformat:0 }}</span>
+          <button type="button"
+                  class="gnome-score-info"
+                  aria-label="Score breakdown"
+                  aria-describedby="public-score-tip-{{ forloop.counter }}">i</button>
+          <span class="gnome-score-tip__bubble" role="tooltip" id="public-score-tip-{{ forloop.counter }}">
+            <span class="gnome-score-tip__title">Score breakdown</span>
+            <span class="gnome-score-tip__line">Posts × 1.0 + boosts × 0.5 + likes × 0.25</span>
+            <span class="gnome-score-tip__line">This link: {{ link.post_count }}×1.0 + {{ link.boost_count }}×0.5 + {{ link.like_count }}×0.25 = {{ link.raw_score|floatformat:2 }} before time decay</span>
+            <span class="gnome-score-tip__hint">Scores are reduced over time so newer links rank higher.</span>
+          </span>
+        </span>
       </div>
       <div class="min-w-0 flex-1">
         {% if link.title and link.title != link.url %}

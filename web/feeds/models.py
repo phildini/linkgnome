@@ -49,3 +49,7 @@ class ScoredLink(models.Model):
     class Meta:
         ordering = ["-score"]
         unique_together = ["user", "url"]
+
+    @property
+    def raw_score(self):
+        return self.post_count * 1.0 + self.boost_count * 0.5 + self.like_count * 0.25
