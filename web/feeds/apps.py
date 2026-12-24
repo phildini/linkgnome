@@ -17,6 +17,7 @@ def _create_schedule(sender, **kwargs):
             "repeats": -1,
         },
     )
+    Schedule.objects.filter(name="refresh_public_feed").delete()
 
 
 

@@ -2,8 +2,10 @@
 import pytest
 import respx
 from django.test import TestCase, override_settings
+from django_q.models import Schedule
 
 from accounts.models import User, MastodonAccount
+from feeds.apps import _create_schedule
 from feeds.models import FeedFetchJob, ScoredLink
 from feeds.tasks import fetch_user_feeds, _store_scored_links_sync
 
@@ -171,3 +173,20 @@ class FetchUserFeedsTest(TestCase):
         fetch_user_feeds(user.id)
         job = FeedFetchJob.objects.filter(user=user).order_by("-requested_at").first()
         assert job.status == "failed"
+
+
+class ScheduleSetupTest(TestCase):
+    def test_removes_stale_refresh_public_feed_schedule(self):
+        Schedule.objects.create(
+            name="refresh_public_feed",
+            func="django.core.management.call_command",
+            args="('refresh_public_feed',)",
+            schedule_type=Schedule.MINUTES,
+            minutes=15,
+            repeats=-1,
+        )
+
+        _create_schedule(sender=None)
+
+        assert not Schedule.objects.filter(name="refresh_public_feed").exists()
+        assert Schedule.objects.filter(name="fetch_all_feeds").exists()
