@@ -165,6 +165,302 @@ class MastodonCallbackTest(TestCase):
         assert response.status_code == 200
         assert not MastodonAccount.objects.filter(user=self.user).exists()
 
+    def test_callback_fails_when_identity_is_blank(self):
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "",
+                    "mastodon_username": "",
+                },
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 200
+        assert not MastodonAccount.objects.filter(user=self.user).exists()
+
+    def test_callback_updates_blank_account_in_place(self):
+        account = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://mastodon.social",
+            access_token="old_token",
+            mastodon_user_id="",
+            mastodon_username="",
+            is_active=True,
+        )
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "42",
+                    "mastodon_username": "alice",
+                },
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 302
+        account.refresh_from_db()
+        assert account.mastodon_user_id == "42"
+        assert account.mastodon_username == "alice"
+        assert account.access_token == "token_abc"
+        assert MastodonAccount.objects.filter(user=self.user).count() == 1
+
+    def test_callback_reconnect_updates_existing_account(self):
+        account = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://mastodon.social",
+            access_token="old_token",
+            mastodon_user_id="",
+            mastodon_username="",
+            is_active=False,
+        )
+        original_pk = account.pk
+        session = self.client.session
+        state = dict(session["mastodon_state"])
+        state["reconnect_account_id"] = account.id
+        session["mastodon_state"] = state
+        session.save()
+
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "42",
+                    "mastodon_username": "alice",
+                },
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 302
+        account.refresh_from_db()
+        assert account.pk == original_pk
+        assert account.mastodon_user_id == "42"
+        assert account.mastodon_username == "alice"
+        assert account.access_token == "token_abc"
+        assert account.is_active is True
+        assert MastodonAccount.objects.filter(user=self.user).count() == 1
+
+    def test_callback_reconnect_merges_duplicate_identity(self):
+        existing = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://mastodon.social",
+            access_token="existing_token",
+            mastodon_user_id="42",
+            mastodon_username="old_name",
+            is_active=False,
+        )
+        blank = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://mastodon.social",
+            access_token="old_token",
+            mastodon_user_id="",
+            mastodon_username="",
+            is_active=False,
+        )
+        session = self.client.session
+        state = dict(session["mastodon_state"])
+        state["reconnect_account_id"] = blank.id
+        session["mastodon_state"] = state
+        session.save()
+
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "42",
+                    "mastodon_username": "alice",
+                },
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 302
+        existing.refresh_from_db()
+        assert existing.mastodon_username == "alice"
+        assert existing.access_token == "token_abc"
+        assert existing.is_active is True
+        assert not MastodonAccount.objects.filter(pk=blank.pk).exists()
+        assert MastodonAccount.objects.filter(user=self.user).count() == 1
+
+    def test_callback_reconnect_rejects_another_users_account(self):
+        other = User.objects.create_user(
+            username="other_user", email="other@example.com", password="x"
+        )
+        other_account = MastodonAccount.objects.create(
+            user=other,
+            instance_url="https://mastodon.social",
+            access_token="other_token",
+            mastodon_user_id="",
+            mastodon_username="",
+        )
+        session = self.client.session
+        state = dict(session["mastodon_state"])
+        state["reconnect_account_id"] = other_account.id
+        session["mastodon_state"] = state
+        session.save()
+
+        with (
+            patch(
+                "accounts.views.exchange_code",
+                return_value={"access_token": "token_abc", "token_type": "Bearer"},
+            ),
+            patch(
+                "accounts.views.fetch_identity_fields",
+                return_value={
+                    "mastodon_user_id": "42",
+                    "mastodon_username": "alice",
+                },
+            ),
+        ):
+            response = self.client.get(
+                reverse("accounts:mastodon_callback"), {"code": "authcode"}
+            )
+
+        assert response.status_code == 200
+        other_account.refresh_from_db()
+        assert other_account.mastodon_user_id == ""
+        assert MastodonAccount.objects.filter(user=self.user).count() == 0
+
+
+class MastodonConnectViewTest(TestCase):
+    def test_connect_starts_oauth(self):
+        user = User.objects.create_user(
+            username="connect_user", email="c@example.com", password="x"
+        )
+        self.client.force_login(user)
+        with patch(
+            "accounts.views.register_instance_app",
+            return_value={"client_id": "cid", "client_secret": "csec"},
+        ) as register:
+            response = self.client.post(
+                reverse("accounts:connect_mastodon"),
+                {"instance_url": "https://mastodon.social"},
+            )
+
+        assert response.status_code == 302
+        assert "mastodon.social/oauth/authorize" in response["Location"]
+        register.assert_called_once_with(
+            "https://mastodon.social",
+            "http://testserver/accounts/mastodon/callback/",
+        )
+        state = self.client.session["mastodon_state"]
+        assert state["instance_url"] == "https://mastodon.social"
+        assert "reconnect_account_id" not in state
+
+
+class MastodonReconnectViewTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="reconnect_user", email="r@example.com", password="x"
+        )
+        self.client.force_login(self.user)
+        self.account = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://mastodon.social",
+            access_token="old_token",
+            mastodon_user_id="",
+            mastodon_username="",
+            is_active=True,
+        )
+
+    def test_reconnect_starts_oauth_for_blank_account(self):
+        with patch(
+            "accounts.views.register_instance_app",
+            return_value={"client_id": "cid", "client_secret": "csec"},
+        ) as register:
+            response = self.client.get(
+                reverse("accounts:reconnect_mastodon", args=[self.account.id])
+            )
+
+        assert response.status_code == 302
+        assert "mastodon.social/oauth/authorize" in response["Location"]
+        assert "read%3Aaccounts" in response["Location"]
+        register.assert_called_once_with(
+            "https://mastodon.social",
+            "http://testserver/accounts/mastodon/callback/",
+        )
+        state = self.client.session["mastodon_state"]
+        assert state["reconnect_account_id"] == self.account.id
+        assert state["instance_url"] == "https://mastodon.social"
+
+    def test_reconnect_ignores_account_with_identity(self):
+        self.account.mastodon_user_id = "42"
+        self.account.mastodon_username = "alice"
+        self.account.save()
+
+        response = self.client.get(
+            reverse("accounts:reconnect_mastodon", args=[self.account.id])
+        )
+
+        assert response.status_code == 302
+        assert "mastodon_state" not in self.client.session
+
+    def test_reconnect_rejects_another_users_account(self):
+        other = User.objects.create_user(
+            username="someone_else", email="s@example.com", password="x"
+        )
+        other_account = MastodonAccount.objects.create(
+            user=other,
+            instance_url="https://mastodon.social",
+            access_token="other_token",
+            mastodon_user_id="",
+            mastodon_username="",
+        )
+
+        response = self.client.get(
+            reverse("accounts:reconnect_mastodon", args=[other_account.id])
+        )
+
+        assert response.status_code == 302
+        assert "mastodon_state" not in self.client.session
+
+    def test_reconnect_blocks_inactive_account_when_at_limit(self):
+        complete = MastodonAccount.objects.create(
+            user=self.user,
+            instance_url="https://hachyderm.io",
+            access_token="token",
+            mastodon_user_id="1",
+            mastodon_username="alice",
+            is_active=True,
+        )
+        self.account.is_active = False
+        self.account.save()
+
+        response = self.client.get(
+            reverse("accounts:reconnect_mastodon", args=[self.account.id])
+        )
+
+        assert response.status_code == 200
+        assert complete.is_active is True
+        assert "mastodon_state" not in self.client.session
+
 
 class BackfillMastodonIdentityMigrationTest(TestCase):
     def test_backfills_blank_identity_fields(self):
