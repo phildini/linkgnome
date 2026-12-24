@@ -96,6 +96,10 @@ class MastodonAccount(models.Model):
     class Meta:
         unique_together = ["user", "instance_url", "mastodon_user_id"]
 
+    @property
+    def has_identity(self) -> bool:
+        return bool(self.mastodon_user_id and self.mastodon_username)
+
 
 class BlueskyAccount(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="bluesky_accounts")

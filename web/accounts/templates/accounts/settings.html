@@ -33,17 +33,29 @@
         {% for acct in mastodon_accounts %}
           <div class="flex items-center justify-between py-1.5">
             <div class="text-sm">
-              <span>{{ acct.instance_url }} ({{ acct.mastodon_username }})</span>
+              <span>
+                {{ acct.instance_url }}
+                {% if acct.has_identity %}
+                  ({{ acct.mastodon_username }})
+                {% else %}
+                  <span class="badge badge-warning badge-xs ml-2">Reconnect required</span>
+                {% endif %}
+              </span>
               {% if not acct.is_active %}
                 <span class="badge badge-warning badge-xs ml-2">Frozen</span>
               {% endif %}
             </div>
-            {% if acct.is_active %}
-              <form method="post" action="{% url 'accounts:disconnect_mastodon' acct.id %}">
-                {% csrf_token %}
-                <button class="btn btn-outline btn-error btn-xs">Disconnect</button>
-              </form>
-            {% endif %}
+            <div class="flex items-center gap-2">
+              {% if not acct.has_identity and user.is_fully_activated %}
+                <a href="{% url 'accounts:reconnect_mastodon' acct.id %}" class="btn btn-warning btn-xs">Reconnect</a>
+              {% endif %}
+              {% if acct.is_active %}
+                <form method="post" action="{% url 'accounts:disconnect_mastodon' acct.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-outline btn-error btn-xs">Disconnect</button>
+                </form>
+              {% endif %}
+            </div>
           </div>
         {% empty %}
           <p class="text-sm text-base-content/60 py-1">Not connected</p>

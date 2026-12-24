@@ -34,7 +34,10 @@ class InstanceAppAdmin(admin.ModelAdmin):
 
 @admin.register(MastodonAccount)
 class MastodonAccountAdmin(admin.ModelAdmin):
-    list_display = ["user", "instance_url", "mastodon_username", "is_active", "created_at"]
+    list_display = [
+        "user", "instance_url", "mastodon_user_id", "mastodon_username",
+        "is_active", "created_at",
+    ]
     list_filter = ["is_active"]
 
 

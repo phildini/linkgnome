@@ -3,6 +3,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -62,6 +63,24 @@ def settings_view(request):
     })
 
 
+def _start_mastodon_connect(
+    request, instance_url: str, reconnect_account_id: int | None = None
+):
+    callback_url = request.build_absolute_uri(reverse("accounts:mastodon_callback"))
+    clear_instance_cache(instance_url)
+    app = register_instance_app(instance_url, callback_url)
+    auth_url = build_authorize_url(instance_url, app["client_id"], callback_url)
+    state = {
+        "instance_url": instance_url,
+        "client_id": app["client_id"],
+        "client_secret": app["client_secret"],
+    }
+    if reconnect_account_id is not None:
+        state["reconnect_account_id"] = reconnect_account_id
+    request.session["mastodon_state"] = state
+    return HttpResponseRedirect(auth_url)
+
+
 @login_required
 def connect_mastodon(request):
     if not request.user.is_fully_activated:
@@ -79,30 +98,103 @@ def connect_mastodon(request):
         form = InstanceUrlForm(request.POST)
         if form.is_valid():
             instance_url = form.cleaned_data["instance_url"]
-            callback_url = request.build_absolute_uri(
-                reverse("accounts:mastodon_callback")
-            )
-            clear_instance_cache(instance_url)
             try:
-                app = register_instance_app(instance_url, callback_url)
+                return _start_mastodon_connect(request, instance_url)
             except Exception as e:
                 logger.exception("Failed to register app with %s", instance_url)
                 form.add_error("instance_url", f"Failed to register with this instance: {e}")
                 return render(request, "accounts/connect_mastodon.html", {"form": form})
-
-            auth_url = build_authorize_url(
-                instance_url, app["client_id"], callback_url
-            )
-            request.session["mastodon_state"] = {
-                "instance_url": instance_url,
-                "client_id": app["client_id"],
-                "client_secret": app["client_secret"],
-            }
-            return HttpResponseRedirect(auth_url)
     else:
         form = InstanceUrlForm()
 
     return render(request, "accounts/connect_mastodon.html", {"form": form})
+
+
+@login_required
+def reconnect_mastodon(request, account_id):
+    if not request.user.is_fully_activated:
+        return redirect("accounts:settings")
+
+    account = request.user.mastodon_accounts.filter(id=account_id).first()
+    if not account:
+        messages.error(request, "Mastodon account not found.")
+        return redirect("accounts:settings")
+    if account.has_identity:
+        return redirect("accounts:settings")
+    if not account.is_active:
+        active_count = request.user.mastodon_accounts.filter(is_active=True).count()
+        if active_count >= request.user.max_mastodon_accounts:
+            return render(request, "accounts/plan_limit.html", {
+                "platform": "Mastodon",
+                "plan": "Gnome",
+            })
+
+    try:
+        return _start_mastodon_connect(
+            request, account.instance_url, reconnect_account_id=account.id
+        )
+    except Exception as e:
+        logger.exception("Failed to register app with %s", account.instance_url)
+        messages.error(request, f"Failed to reconnect with this instance: {e}")
+        return redirect("accounts:settings")
+
+
+def _store_mastodon_account(
+    user,
+    state: dict,
+    access_token: str,
+    mastodon_user_id: str,
+    mastodon_username: str,
+) -> MastodonAccount | None:
+    instance_url = state["instance_url"]
+    reconnect_account_id = state.get("reconnect_account_id")
+
+    with transaction.atomic():
+        target = None
+        if reconnect_account_id is not None:
+            target = user.mastodon_accounts.filter(id=reconnect_account_id).first()
+            if target is None:
+                return None
+        else:
+            target = user.mastodon_accounts.filter(
+                instance_url=instance_url,
+                mastodon_user_id="",
+            ).first()
+
+        existing = user.mastodon_accounts.filter(
+            instance_url=instance_url,
+            mastodon_user_id=mastodon_user_id,
+        )
+        if target is not None:
+            existing = existing.exclude(id=target.id)
+        existing = existing.first()
+
+        if existing is not None:
+            existing.access_token = access_token
+            existing.mastodon_username = mastodon_username
+            existing.is_active = True
+            existing.save()
+            if target is not None and target.id != existing.id:
+                target.delete()
+            return existing
+
+        if target is not None:
+            target.instance_url = instance_url
+            target.access_token = access_token
+            target.mastodon_user_id = mastodon_user_id
+            target.mastodon_username = mastodon_username
+            target.is_active = True
+            target.save()
+            return target
+
+        return MastodonAccount.objects.create(
+            user=user,
+            instance_url=instance_url,
+            access_token=access_token,
+            mastodon_user_id=mastodon_user_id,
+            mastodon_username=mastodon_username,
+            is_active=True,
+        )
 
 
 @login_required
@@ -150,14 +242,33 @@ def mastodon_callback(request):
         mastodon_user_id = identity["mastodon_user_id"] or mastodon_user_id
         mastodon_username = identity["mastodon_username"] or mastodon_username
 
-    MastodonAccount.objects.create(
-        user=request.user,
-        instance_url=state["instance_url"],
-        access_token=access_token,
-        mastodon_user_id=mastodon_user_id,
-        mastodon_username=mastodon_username,
-        is_active=True,
-    )
+    if not mastodon_user_id or not mastodon_username:
+        return render(request, "accounts/connect_failed.html", {
+            "platform": "Mastodon",
+            "error": "Could not determine your Mastodon account identity.",
+        })
+
+    try:
+        account = _store_mastodon_account(
+            request.user,
+            state,
+            access_token,
+            mastodon_user_id,
+            mastodon_username,
+        )
+    except IntegrityError:
+        logger.exception("Failed to save Mastodon account")
+        return render(request, "accounts/connect_failed.html", {
+            "platform": "Mastodon",
+            "error": "Could not save this Mastodon account. Please try again.",
+        })
+
+    if account is None:
+        return render(request, "accounts/connect_failed.html", {
+            "platform": "Mastodon",
+            "error": "That Mastodon account no longer exists.",
+        })
+
     return redirect("feeds:dashboard")
 
 

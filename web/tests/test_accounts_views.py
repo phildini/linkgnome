@@ -2,7 +2,7 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from accounts.models import User
+from accounts.models import MastodonAccount, User
 
 
 class LoginTest(TestCase):
@@ -91,3 +91,38 @@ class SettingsTest(TestCase):
         self.client.force_login(user)
         response = self.client.get(reverse("accounts:settings"))
         assert b"Not connected" in response.content
+
+    def test_settings_prompts_reconnect_for_blank_mastodon_identity(self):
+        user = User.objects.create_user(
+            username="blank_masto", email="b@b.com", password="x",
+        )
+        self.client.force_login(user)
+        account = MastodonAccount.objects.create(
+            user=user,
+            instance_url="https://mastodon.social",
+            access_token="token",
+            mastodon_user_id="",
+            mastodon_username="",
+        )
+        response = self.client.get(reverse("accounts:settings"))
+        assert b"Reconnect required" in response.content
+        reconnect_url = reverse(
+            "accounts:reconnect_mastodon", args=[account.id]
+        ).encode()
+        assert reconnect_url in response.content
+
+    def test_settings_does_not_prompt_reconnect_for_complete_identity(self):
+        user = User.objects.create_user(
+            username="complete_masto", email="c@b.com", password="x",
+        )
+        self.client.force_login(user)
+        MastodonAccount.objects.create(
+            user=user,
+            instance_url="https://mastodon.social",
+            access_token="token",
+            mastodon_user_id="42",
+            mastodon_username="alice",
+        )
+        response = self.client.get(reverse("accounts:settings"))
+        assert b"Reconnect required" not in response.content
+        assert b"alice" in response.content
