@@ -47,6 +47,16 @@ class OIDCLoginURLTest(TestCase):
         assert query["state"]
         assert query["nonce"]
 
+    def test_login_oidc_with_trailing_slash_redirects_to_authorize_url(self):
+        with patch.object(OpenIdConnectAuth, "oidc_config", return_value=OIDC_CONFIG):
+            response = self.client.get("/login/oidc/")
+
+        assert response.status_code == 302
+        parsed = urlparse(response["Location"])
+        assert f"{parsed.scheme}://{parsed.netloc}{parsed.path}" == (
+            "https://auth.galaxybrain.co/authorize"
+        )
+
     def test_post_login_oidc_also_redirects_to_authorize_url(self):
         with patch.object(OpenIdConnectAuth, "oidc_config", return_value=OIDC_CONFIG):
             response = self.client.post("/login/oidc")
