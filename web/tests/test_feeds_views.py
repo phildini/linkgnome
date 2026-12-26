@@ -119,6 +119,41 @@ class FeedTableTest(TestCase):
         assert response.status_code == 200
         assert b"ex.com" in response.content
 
+    def test_table_uses_post_text_as_original_post_link_label(self):
+        from bs4 import BeautifulSoup
+        from django.template.defaultfilters import truncatechars
+        from django.utils import timezone
+        self.client.force_login(self.user)
+        post_text = "A" * 100
+        ScoredLink.objects.create(
+            user=self.user, url="https://ex.com/article", score=5.0,
+            platform="mastodon", post_text=post_text,
+            author_post_urls=["https://mastodon.social/@user/1"],
+            last_seen_at=timezone.now(),
+        )
+        response = self.client.get(reverse("feeds:feed_table"))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        link = soup.find("a", href="https://mastodon.social/@user/1")
+        assert link is not None
+        assert link.get_text(strip=True) == truncatechars(post_text, 80)
+        assert link["title"] == post_text
+        assert link["aria-label"] == f"View original post: {post_text}"
+
+    def test_table_falls_back_when_post_text_missing(self):
+        from django.utils import timezone
+        self.client.force_login(self.user)
+        ScoredLink.objects.create(
+            user=self.user, url="https://ex.com/article", score=5.0,
+            platform="mastodon",
+            author_post_urls=["https://mastodon.social/@user/1"],
+            last_seen_at=timezone.now(),
+        )
+        response = self.client.get(reverse("feeds:feed_table"))
+        assert response.status_code == 200
+        assert b"View original post" in response.content
+        assert b"ago" not in response.content
+
 
 class BetaPageTest(TestCase):
     def test_beta_page_loads(self):

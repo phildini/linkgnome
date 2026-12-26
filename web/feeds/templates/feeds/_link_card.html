@@ -41,9 +41,10 @@
             <a href="{{ author_post_urls }}"
                target="_blank"
                rel="noopener noreferrer"
-               class="link link-secondary whitespace-nowrap"
-               aria-label="View original post, {{ post_time|timesince }} ago">
-              {% with ago=post_time|timesince %}{% if ago == "0 minutes" %}just now{% else %}{{ ago }} ago{% endif %}{% endwith %}
+               class="link link-secondary truncate min-w-0 max-w-full"
+               title="{% if post_text %}{{ post_text }}{% else %}View original post{% endif %}"
+               aria-label="{% if post_text %}View original post: {{ post_text }}{% else %}View original post{% endif %}">
+              {% if post_text %}{{ post_text|truncatechars:80 }}{% else %}View original post{% endif %}
             </a>
           {% endif %}
           <span class="ml-auto whitespace-nowrap" role="list"

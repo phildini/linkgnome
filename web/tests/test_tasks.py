@@ -99,6 +99,50 @@ class StoreScoredLinksTest(TestCase):
         assert len(stored.author_post_urls) == 1
         assert "https://mastodon.social/@user/123" in stored.author_post_urls
 
+    def test_stores_plain_text_for_linked_post(self):
+        user = User.objects.create_user(username="t", email="a@b.com", password="x")
+        first = Post(
+            id="1", platform=Platform.MASTODON, author="u",
+            author_display_name="User",
+            content="<p>Check out <a href=\"https://ex.com\">this</a> &amp; that.</p><p>More<br>text</p>",
+            urls=[], created_at=datetime.now(timezone.utc),
+            raw_data={"url": "https://mastodon.social/@user/1"},
+        )
+        second = Post(
+            id="2", platform=Platform.MASTODON, author="u",
+            author_display_name="User", content="Second post",
+            urls=[], created_at=datetime.now(timezone.utc),
+            raw_data={"url": "https://mastodon.social/@user/2"},
+        )
+        scored_link = ScoredLinkType(
+            url="https://ex.com", canonical_url="https://ex.com",
+            score=2.0, post_count=2, boost_count=0, like_count=0,
+            posts=[first, second], source_platforms={Platform.MASTODON},
+        )
+        _store_scored_links_sync(user, [scored_link])
+        stored = ScoredLink.objects.get(user=user)
+        assert stored.post_text == "Check out this & that. More text"
+        assert stored.author_post_urls[0] == "https://mastodon.social/@user/1"
+
+    def test_stores_plain_text_for_bluesky_post(self):
+        user = User.objects.create_user(username="t", email="a@b.com", password="x")
+        post = Post(
+            id="at://post/1", platform=Platform.BLUESKY, author="user",
+            author_display_name="User", content="<3 this link\n\nhttps://ex.com",
+            urls=[], created_at=datetime.now(timezone.utc),
+            raw_data={"post": {
+                "uri": "at://post/1", "author": {"handle": "user.example"},
+            }},
+        )
+        scored_link = ScoredLinkType(
+            url="https://ex.com", canonical_url="https://ex.com",
+            score=1.0, post_count=1, boost_count=0, like_count=0,
+            posts=[post], source_platforms={Platform.BLUESKY},
+        )
+        _store_scored_links_sync(user, [scored_link])
+        stored = ScoredLink.objects.get(user=user)
+        assert stored.post_text == "<3 this link https://ex.com"
+
     def test_last_seen_at_uses_newest_post(self):
         user = User.objects.create_user(username="t", email="a@b.com", password="x")
         old = Post(id="1", platform=Platform.MASTODON, author="a",
