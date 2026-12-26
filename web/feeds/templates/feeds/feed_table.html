@@ -4,11 +4,11 @@
   <div class="space-y-1 gnome-card-list">
     {% for link in links %}
       {% if link.posted_by %}
-        {% with platform=link.posted_by.platform author_names=link.posted_by.display_name|default:link.posted_by.username author_post_urls=link.post_url post_time=link.posted_at %}
+        {% with platform=link.posted_by.platform author_names=link.posted_by.display_name|default:link.posted_by.username author_post_urls=link.post_url post_text=link.post_text %}
           {% include "feeds/_link_card.html" %}
         {% endwith %}
       {% else %}
-        {% with platform=link.platform author_names=link.author_names author_post_urls=link.author_post_urls.0 post_time=link.last_posted_at|default:link.last_seen_at %}
+        {% with platform=link.platform author_names=link.author_names author_post_urls=link.author_post_urls.0 post_text=link.post_text %}
           {% include "feeds/_link_card.html" %}
         {% endwith %}
       {% endif %}

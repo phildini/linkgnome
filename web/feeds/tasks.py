@@ -1,13 +1,16 @@
 """Background task for fetching and scoring feeds."""
 import asyncio
 import logging
+import re
 from datetime import datetime, timezone, timedelta
+from html import unescape
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils.html import strip_tags
 
 from feeds.models import FeedFetchJob, ScoredLink
 from links.models import Follow, Identity
@@ -111,22 +114,38 @@ def _extract_post_url(post) -> str:
     return post.id
 
 
+def _post_plain_text(post) -> str:
+    """Return post content as normalized plain text."""
+    content = post.content or ""
+    if post.platform.value == "mastodon":
+        content = re.sub(
+            r"</?(?:p|div|br|li)\b[^>]*>",
+            " ",
+            content,
+            flags=re.IGNORECASE,
+        )
+        content = unescape(strip_tags(content))
+    return " ".join(content.split())
+
+
 def _store_scored_links_sync(user, scored_links) -> None:
     """Upsert scored links — preserves historical data for 7d+ queries."""
     count = 0
     for link in scored_links:
+        posts = [p for p in (link.posts or []) if p]
         platform = "+".join(
             sorted(p.value for p in (link.source_platforms or []))
         )
         author_names = ", ".join(
             set(
                 p.author_display_name or p.author
-                for p in (link.posts or [])
+                for p in posts
             )
         )
-        author_post_urls = [_extract_post_url(p) for p in (link.posts or []) if p]
+        author_post_urls = [_extract_post_url(p) for p in posts]
+        post_text = _post_plain_text(posts[0]) if posts else ""
         last_seen_at = max(
-            (p.created_at for p in (link.posts or []) if p and p.created_at),
+            (p.created_at for p in posts if p.created_at),
             default=None,
         )
 
@@ -139,6 +158,7 @@ def _store_scored_links_sync(user, scored_links) -> None:
                 "platform": platform,
                 "author_names": author_names,
                 "author_post_urls": author_post_urls,
+                "post_text": post_text,
                 "post_count": link.post_count,
                 "boost_count": link.boost_count,
                 "like_count": link.like_count,
