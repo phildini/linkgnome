@@ -205,10 +205,10 @@
     display: none;
     position: absolute;
     top: calc(100% + 0.4rem);
-    left: 0;
+    right: 0;
     z-index: 50;
     width: 16rem;
-    max-width: min(16rem, 80vw);
+    max-width: min(16rem, calc(100vw - 2rem));
     padding: 0.55rem 0.65rem;
     border: 1px solid #c5c1ae;
     border-radius: 0.5rem;
