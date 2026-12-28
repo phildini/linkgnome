@@ -39,6 +39,7 @@ class ScoredLink(models.Model):
     )
     author_names = models.CharField(max_length=500, blank=True)
     author_post_urls = models.JSONField(default=list, blank=True)
+    post_text = models.TextField(blank=True, default="")
     post_count = models.IntegerField(default=0)
     boost_count = models.IntegerField(default=0)
     like_count = models.IntegerField(default=0)
