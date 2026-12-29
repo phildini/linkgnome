@@ -1,6 +1,7 @@
 """Tests for the link scoring algorithm."""
 
 from datetime import datetime, timedelta, timezone
+
 from linkgnome.fetchers.base import Platform, Post
 from linkgnome.scorer import (
     _is_archive_url,
@@ -102,6 +103,31 @@ class TestScoreLinks:
 
         assert len(scored) == 1
         assert scored[0].post_count == 2
+
+    def test_url_variants_deduplicated(self):
+        """Scheme, www, tracking, and HTML entity variants merge into one link."""
+        posts = [
+            _create_post(
+                id="post-1",
+                urls=["http://www.example.com/article?utm_source=mastodon"],
+            ),
+            _create_post(
+                id="post-2",
+                urls=["https://example.com/article/"],
+            ),
+            _create_post(
+                id="post-3",
+                urls=[
+                    "https://example.com/article"
+                    "?utm_source=mastodon&amp;utm_medium=social"
+                ],
+            ),
+        ]
+        scored = _run_sync(score_links, posts, period_hours=24)
+
+        assert len(scored) == 1
+        assert scored[0].url == "https://example.com/article"
+        assert scored[0].post_count == 3
 
     def test_time_filtering(self):
         """Test that posts outside the time window are excluded."""
@@ -231,6 +257,81 @@ class TestNormalizeUrl:
         url1 = "https://example.com/article?utm_source=twitter"
         url2 = "https://example.com/article/"
         assert normalize_url(url1) == normalize_url(url2)
+
+    def test_html_entity_ampersand_unescaped(self):
+        """Test that &amp; in HTML-escaped URLs is treated like &."""
+        with_entity = normalize_url("https://example.com/article?a=1&amp;b=2")
+        plain = normalize_url("https://example.com/article?a=1&b=2")
+        assert with_entity == plain
+        assert "&amp;" not in with_entity
+
+    def test_html_entity_ampersand_with_tracking_param(self):
+        """Test tracking params after &amp; are still stripped."""
+        normalized = normalize_url(
+            "https://example.com/article?a=1&amp;utm_source=mastodon"
+        )
+        assert normalized == "https://example.com/article?a=1"
+
+    def test_http_upgraded_to_https(self):
+        """Test that http and https URLs normalize to the same string."""
+        http_url = normalize_url("http://example.com/article")
+        https_url = normalize_url("https://example.com/article")
+        assert http_url == https_url == "https://example.com/article"
+
+    def test_www_prefix_stripped(self):
+        """Test that a leading www. is stripped from the host."""
+        with_www = normalize_url("https://www.example.com/article")
+        without_www = normalize_url("https://example.com/article")
+        assert with_www == without_www == "https://example.com/article"
+
+    def test_other_subdomains_preserved(self):
+        """Test that subdomains other than www. stay distinct."""
+        assert normalize_url("https://blog.example.com/article") != normalize_url(
+            "https://example.com/article"
+        )
+        assert normalize_url("https://www2.example.com/article") != normalize_url(
+            "https://example.com/article"
+        )
+
+    def test_utm_prefix_params_removed(self):
+        """Test that any utm_* parameter is stripped."""
+        normalized = normalize_url(
+            "https://example.com/article?utm_custom=abc&id=123"
+        )
+        assert normalized == "https://example.com/article?id=123"
+
+    def test_expanded_tracking_params_removed(self):
+        """Test that additional known tracking params are stripped."""
+        tracking_params = [
+            "igshid=abc",
+            "yclid=abc",
+            "msclkid=abc",
+            "twclid=abc",
+            "ttclid=abc",
+            "epik=abc",
+            "pbid=abc",
+            "dclid=abc",
+            "_ga=abc",
+            "_gl=abc",
+            "mc_cid=abc",
+            "mc_eid=abc",
+            "trk=abc",
+            "mkt_tok=abc",
+            "__tn__=abc",
+            "ncid=abc",
+            "vero_id=abc",
+        ]
+        for param in tracking_params:
+            normalized = normalize_url(f"https://example.com/article?{param}&id=123")
+            assert normalized == "https://example.com/article?id=123"
+
+    def test_non_tracking_params_preserved(self):
+        """Test that meaningful query params keep pages distinct."""
+        page1 = normalize_url("https://example.com/article?page=1")
+        page2 = normalize_url("https://example.com/article?page=2")
+        assert page1 == "https://example.com/article?page=1"
+        assert page2 == "https://example.com/article?page=2"
+        assert page1 != page2
 
 
 class TestArchiveMerging:
