@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import html
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse, urlunparse
 
-from linkgnome.fetchers.base import Post, ScoredLink
 from linkgnome.db import LinkgnomeDB
+from linkgnome.fetchers.base import Platform, Post, ScoredLink
 from linkgnome.link_meta import fetch_all_titles
-
 
 
 def _platform_normalize_scores(scored_links: list[ScoredLink]) -> list[ScoredLink]:
@@ -58,7 +58,7 @@ def _is_archive_url(url: str) -> bool:
 
 def _parse_original_url(url: str) -> str | None:
     """Extract original URL from an archive.ph-style URL.
-    
+
     Handles: https://archive.ph/https://example.com/article
     Returns None for hash-based archives where the original can't be extracted.
     """
@@ -118,7 +118,7 @@ def _is_noise_url(url: str) -> bool:
 async def score_links(
     posts: list[Post],
     period_hours: int = 24,
-    db: "LinkgnomeDB | None" = None,
+    db: LinkgnomeDB | None = None,
 ) -> list[ScoredLink]:
     """Score links from posts based on engagement."""
     cutoff = datetime.now(timezone.utc) - timedelta(hours=period_hours)
@@ -256,10 +256,11 @@ def _is_media_url(url: str) -> bool:
 
 def normalize_url(url: str) -> str | None:
     """Normalize a URL for deduplication.
-    
+
     Returns None if the URL should be filtered out (hashtags, media, etc).
     """
     try:
+        url = html.unescape(url)
         parsed = urlparse(url)
         if not parsed.scheme or parsed.scheme == "":
             url = f"https://{url}"
@@ -267,6 +268,14 @@ def normalize_url(url: str) -> str | None:
 
         if _is_tag_url(url) or _is_media_url(url):
             return None
+
+        scheme = parsed.scheme.lower()
+        if scheme == "http":
+            scheme = "https"
+
+        netloc = parsed.netloc.lower().rstrip(".")
+        if netloc.startswith("www."):
+            netloc = netloc[4:]
 
         query_params = parse_qs(parsed.query, keep_blank_values=True)
         tracking_params = {
@@ -282,15 +291,34 @@ def normalize_url(url: str) -> str | None:
             "source",
             "si",
             "amp",
+            "igshid",
+            "yclid",
+            "msclkid",
+            "twclid",
+            "ttclid",
+            "epik",
+            "pbid",
+            "dclid",
+            "_ga",
+            "_gl",
+            "mc_cid",
+            "mc_eid",
+            "trk",
+            "mkt_tok",
+            "__tn__",
+            "ncid",
+            "vero_id",
         }
         query_params = {
-            k: v for k, v in query_params.items() if k.lower() not in tracking_params
+            k: v
+            for k, v in query_params.items()
+            if k.lower() not in tracking_params and not k.lower().startswith("utm_")
         }
 
         normalized = urlunparse(
             (
-                parsed.scheme.lower(),
-                parsed.netloc.lower().rstrip("."),
+                scheme,
+                netloc,
                 parsed.path.rstrip("/") if parsed.path != "/" else parsed.path,
                 parsed.params,
                 "&".join(f"{k}={','.join(v)}" for k, v in sorted(query_params.items())),
