@@ -8,9 +8,7 @@
       <h1 class="text-2xl font-bold">Your Links</h1>
       {% include "feeds/_filter_bar.html" %}
     </div>
-    <div id="refresh-area" role="region" aria-label="Refresh controls">
-      {% include "feeds/refresh_button.html" %}
-    </div>
+    {% include "feeds/refresh_button.html" %}
   </div>
 
   {% if not is_activated %}

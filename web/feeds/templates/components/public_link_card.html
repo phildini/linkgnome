@@ -33,6 +33,8 @@
               <span class="gnome-score-tip__title">Score breakdown</span>
               <span class="gnome-score-tip__line">Posts × 1.0 + boosts × 0.5 + likes × 0.25</span>
               <span class="gnome-score-tip__line">This link: {{ link.post_count }}×1.0 + {{ link.boost_count }}×0.5 + {{ link.like_count }}×0.25 = {{ link.raw_score|floatformat:2 }} before time decay</span>
+              <span class="gnome-score-tip__line">Time posted: {% if link.posted_at %}<time datetime="{{ link.posted_at|date:'c' }}">{{ link.posted_at|date:"M j, g:i A" }}</time>{% else %}Unknown{% endif %}</span>
+              <span class="gnome-score-tip__line">Time decay: ×{{ link.time_decay|floatformat:2 }} (scores fade 50% over 24h)</span>
               <span class="gnome-score-tip__hint">Scores are reduced over time so newer links rank higher.</span>
             </span>
           </span>

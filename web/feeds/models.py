@@ -1,6 +1,9 @@
 """Feed-related models."""
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
+
+TIME_DECAY_PERIOD_HOURS = 24
 
 
 class FeedFetchJob(models.Model):
@@ -54,3 +57,15 @@ class ScoredLink(models.Model):
     @property
     def raw_score(self):
         return self.post_count * 1.0 + self.boost_count * 0.5 + self.like_count * 0.25
+
+    @property
+    def posted_at(self):
+        return self.last_posted_at or self.last_seen_at
+
+    @property
+    def time_decay(self):
+        posted_at = self.posted_at
+        if not posted_at:
+            return 1.0
+        age_hours = max(0.0, (timezone.now() - posted_at).total_seconds() / 3600)
+        return max(0.0, 1 - 0.5 * (age_hours / TIME_DECAY_PERIOD_HOURS))

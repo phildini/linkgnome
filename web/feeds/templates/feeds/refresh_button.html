@@ -1,19 +1,25 @@
-{% if can_refresh %}
-  <button class="btn btn-primary btn-sm"{% if swap_oob %} hx-swap-oob="true"{% endif %}
-          hx-post="{% url 'feeds:refresh_feeds' %}"
-          hx-target="#refresh-area"
-          hx-swap="outerHTML"
-          aria-label="Refresh links from your feeds">
-    Refresh
-  </button>
-{% else %}
-  <button class="btn btn-ghost btn-sm"{% if swap_oob %} hx-swap-oob="true"{% endif %}
-          hx-get="{% url 'feeds:refresh_button' %}"
-          hx-target="#refresh-area"
-          hx-swap="outerHTML"
-          hx-trigger="every 5s"
-          disabled
-          aria-label="Refresh unavailable, {{ cooldown_remaining }} seconds remaining">
-    Refresh ({{ cooldown_remaining }}s)
-  </button>
-{% endif %}
+<div id="refresh-area" role="region" aria-label="Refresh controls"{% if swap_oob %} hx-swap-oob="true"{% endif %} class="flex flex-col items-end gap-1">
+  <div class="text-xs text-base-content/60 leading-tight text-right" aria-live="polite">
+    <span class="block">Last refresh: {% if last_refresh_at %}<time datetime="{{ last_refresh_at|date:'c' }}">{{ last_refresh_at|date:"M j, g:i A" }}</time>{% else %}Never{% endif %}</span>
+    <span class="block">Next predicted refresh: {% if next_refresh_at %}<time datetime="{{ next_refresh_at|date:'c' }}">{{ next_refresh_at|date:"M j, g:i A" }}</time>{% else %}Unknown{% endif %}</span>
+  </div>
+  {% if can_refresh %}
+    <button class="btn btn-primary btn-sm"
+            hx-post="{% url 'feeds:refresh_feeds' %}"
+            hx-target="#refresh-area"
+            hx-swap="outerHTML"
+            aria-label="Refresh links from your feeds">
+      Refresh
+    </button>
+  {% else %}
+    <button class="btn btn-ghost btn-sm"
+            hx-get="{% url 'feeds:refresh_button' %}"
+            hx-target="#refresh-area"
+            hx-swap="outerHTML"
+            hx-trigger="every 5s"
+            disabled
+            aria-label="Refresh unavailable, {{ cooldown_remaining }} seconds remaining">
+      Refresh ({{ cooldown_remaining }}s)
+    </button>
+  {% endif %}
+</div>

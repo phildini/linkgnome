@@ -17,6 +17,7 @@ from django_q.tasks import async_task
 from feeds.models import FeedFetchJob, ScoredLink
 
 PAGE_SIZE = 25
+REFRESH_WINDOW_MINUTES = 5
 
 TIME_RANGES = {
     "24h": timedelta(hours=24),
@@ -89,13 +90,12 @@ def dashboard(request):
     paginator = Paginator(links, PAGE_SIZE)
     page = paginator.get_page(request.GET.get("page", 1))
 
-    can_refresh, cooldown_remaining = _check_cooldown(user)
+    refresh_ctx = _refresh_context(user)
 
     return render(request, "feeds/dashboard.html", {
         "links": page,
         "public_links": _get_top_public_links(),
-        "can_refresh": can_refresh,
-        "cooldown_remaining": cooldown_remaining,
+        **refresh_ctx,
         "has_mastodon": user.mastodon_accounts.filter(is_active=True).exists(),
         "has_bluesky": user.bluesky_accounts.filter(is_active=True).exists(),
         "is_activated": user.is_fully_activated,
@@ -151,20 +151,14 @@ def refresh_feeds(request):
     can_refresh, cooldown_remaining = _check_cooldown(user)
 
     if not can_refresh:
-        return render(request, "feeds/refresh_button.html", {
-            "can_refresh": False,
-            "cooldown_remaining": cooldown_remaining,
-        })
+        return render(request, "feeds/refresh_button.html", _refresh_context(user))
 
     user.last_refresh_at = django_tz.now()
     user.save(update_fields=["last_refresh_at"])
 
     async_task("feeds.tasks.fetch_user_feeds", user.id)
 
-    response = render(request, "feeds/refresh_button.html", {
-        "can_refresh": False,
-        "cooldown_remaining": user.refresh_cooldown_seconds,
-    })
+    response = render(request, "feeds/refresh_button.html", _refresh_context(user))
     response["HX-Trigger"] = "startPolling"
     return response
 
@@ -201,11 +195,40 @@ def feed_status(request):
 @login_required
 def refresh_button(request):
     user = request.user
+    return render(request, "feeds/refresh_button.html", _refresh_context(user))
+
+
+def _refresh_context(user):
     can_refresh, cooldown_remaining = _check_cooldown(user)
-    return render(request, "feeds/refresh_button.html", {
+    return {
         "can_refresh": can_refresh,
         "cooldown_remaining": cooldown_remaining,
-    })
+        "last_refresh_at": _last_refresh_at(user),
+        "next_refresh_at": _next_predicted_refresh_at(user),
+    }
+
+
+def _last_refresh_at(user):
+    candidates = []
+    if user.last_refresh_at:
+        candidates.append(user.last_refresh_at)
+    latest_job = (
+        FeedFetchJob.objects.filter(user=user)
+        .order_by("-requested_at")
+        .first()
+    )
+    if latest_job:
+        candidates.append(latest_job.completed_at or latest_job.requested_at)
+    return max(candidates) if candidates else None
+
+
+def _next_predicted_refresh_at(user, now=None):
+    now = now or django_tz.now()
+    window_minute = (user.date_joined.minute // REFRESH_WINDOW_MINUTES) * REFRESH_WINDOW_MINUTES
+    candidate = now.replace(minute=window_minute, second=0, microsecond=0)
+    if candidate <= now:
+        candidate += timedelta(hours=1)
+    return candidate
 
 
 def _check_cooldown(user):
