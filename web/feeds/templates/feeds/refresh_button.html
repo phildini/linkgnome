@@ -1,8 +1,15 @@
-<div id="refresh-area" role="region" aria-label="Refresh controls"{% if swap_oob %} hx-swap-oob="true"{% endif %} class="flex flex-col items-end gap-1">
-  <div class="text-xs text-base-content/60 leading-tight text-right" aria-live="polite">
-    <span class="block">Last refresh: {% if last_refresh_at %}<time datetime="{{ last_refresh_at|date:'c' }}">{{ last_refresh_at|date:"M j, g:i A" }}</time>{% else %}Never{% endif %}</span>
-    <span class="block">Next predicted refresh: {% if next_refresh_at %}<time datetime="{{ next_refresh_at|date:'c' }}">{{ next_refresh_at|date:"M j, g:i A" }}</time>{% else %}Unknown{% endif %}</span>
-  </div>
+<div id="refresh-area" role="region" aria-label="Refresh controls"{% if swap_oob %} hx-swap-oob="true"{% endif %} class="flex items-center gap-2">
+  <span class="gnome-score-tip shrink-0">
+    <button type="button"
+            class="gnome-score-info"
+            aria-label="Refresh timing"
+            aria-describedby="refresh-timing-tip">i</button>
+    <span class="gnome-score-tip__bubble" role="tooltip" id="refresh-timing-tip">
+      <span class="gnome-score-tip__title">Refresh timing</span>
+      <span class="gnome-score-tip__line">Last refresh: {% if last_refresh_at %}<time datetime="{{ last_refresh_at|date:'c' }}">{{ last_refresh_at|date:"M j, g:i A" }}</time>{% else %}Never{% endif %}</span>
+      <span class="gnome-score-tip__line">Next predicted refresh: {% if next_refresh_at %}<time datetime="{{ next_refresh_at|date:'c' }}">{{ next_refresh_at|date:"M j, g:i A" }}</time>{% else %}Unknown{% endif %}</span>
+    </span>
+  </span>
   {% if can_refresh %}
     <button class="btn btn-primary btn-sm"
             hx-post="{% url 'feeds:refresh_feeds' %}"
