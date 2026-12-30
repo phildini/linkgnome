@@ -43,6 +43,44 @@ class DashboardTest(TestCase):
         response = self.client.get(reverse("feeds:dashboard"))
         assert b"Refresh" in response.content
 
+    def test_dashboard_header_shows_last_and_next_refresh(self):
+        from feeds.models import FeedFetchJob
+        self.client.force_login(self.user)
+        last_refresh = timezone.now() - timezone.timedelta(minutes=10)
+        self.user.last_refresh_at = last_refresh
+        self.user.save()
+        FeedFetchJob.objects.create(user=self.user, status="completed")
+
+        response = self.client.get(reverse("feeds:dashboard"))
+        content = response.content.decode()
+        assert "Last refresh:" in content
+        assert "Next predicted refresh:" in content
+        assert last_refresh.date().isoformat() in content or last_refresh.astimezone().date().isoformat() in content
+        assert "Never" not in content
+        assert response.context["last_refresh_at"] is not None
+        next_refresh = response.context["next_refresh_at"]
+        assert next_refresh > timezone.now()
+
+    def test_dashboard_header_shows_never_when_no_refresh(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("feeds:dashboard"))
+        assert b"Last refresh: Never" in response.content
+
+    def test_dashboard_tooltip_shows_time_posted_and_time_decay(self):
+        self.client.force_login(self.user)
+        posted_at = timezone.now() - timezone.timedelta(hours=6)
+        ScoredLink.objects.create(
+            user=self.user, url="https://example.com/a", score=10.0,
+            platform="mastodon", title="Test Link",
+            post_count=2, boost_count=1, like_count=2,
+            last_seen_at=posted_at,
+        )
+        response = self.client.get(reverse("feeds:dashboard"))
+        content = response.content.decode()
+        assert "Time posted:" in content
+        assert "Time decay:" in content
+        assert "Time decay: ×0.8" in content
+
     def test_dashboard_shows_connect_prompt(self):
         user = User.objects.create_user(username="newb", email="n@b.com", password="x")
         user.email_verified = True
