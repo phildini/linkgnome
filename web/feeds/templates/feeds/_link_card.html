@@ -14,15 +14,12 @@
       <div class="min-w-0 flex-1">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
-{% if link.title %}
-  <p class="font-medium text-sm leading-snug truncate">{{ link.title }}</p>
-{% endif %}
             <a href="{{ link.url }}"
-               class="text-xs link link-primary truncate block"
+               class="font-medium text-sm leading-snug truncate block link link-primary"
                target="_blank"
                rel="noopener noreferrer"
                aria-label="Open article: {{ link.title|default:link.url }}">
-              {{ link.url }}
+              {% if link.title and link.title != link.url %}{{ link.title }}{% else %}{{ link.url }}{% endif %}
             </a>
           </div>
           <span class="gnome-score-tip shrink-0 mt-0.5">
