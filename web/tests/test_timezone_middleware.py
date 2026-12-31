@@ -36,6 +36,11 @@ class TimezoneMiddlewareTest(SimpleTestCase):
             "America/Los_Angeles"
         )
 
+    def test_activates_percent_encoded_cookie(self):
+        assert self._current_tz_for({"tz": "America%2FLos_Angeles"}) == ZoneInfo(
+            "America/Los_Angeles"
+        )
+
     def test_falls_back_when_cookie_missing(self):
         assert self._current_tz_for({}) == ZoneInfo(settings.TIME_ZONE)
 
@@ -69,6 +74,12 @@ class LocalizedRenderTest(TestCase):
         assert response.status_code == 200
         assert b"Dec 29, 11:00 PM" in response.content
 
+    def test_refresh_button_renders_encoded_cookie_timezone(self):
+        self.client.cookies["tz"] = "America%2FLos_Angeles"
+        response = self.client.get(reverse("feeds:refresh_button"))
+        assert response.status_code == 200
+        assert b"Dec 29, 11:00 PM" in response.content
+
     def test_refresh_button_uses_default_without_cookie(self):
         response = self.client.get(reverse("feeds:refresh_button"))
         assert response.status_code == 200
@@ -78,4 +89,5 @@ class LocalizedRenderTest(TestCase):
         response = self.client.get(reverse("feeds:terms"))
         assert response.status_code == 200
         assert b"resolvedOptions().timeZone" in response.content
-        assert b"document.cookie" in response.content
+        assert b"document.cookie = 'tz=' + tz" in response.content
+        assert b"encodeURIComponent" not in response.content

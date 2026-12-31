@@ -13,7 +13,7 @@
       var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (!tz) return;
       var secure = window.location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = 'tz=' + encodeURIComponent(tz) +
+      document.cookie = 'tz=' + tz +
         '; path=/; max-age=31536000; SameSite=Lax' + secure;
     })();
     document.addEventListener('htmx:configRequest', (e) => {
