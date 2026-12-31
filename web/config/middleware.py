@@ -1,5 +1,6 @@
 """Project middleware."""
 
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.utils import timezone
@@ -25,7 +26,7 @@ class TimezoneMiddleware:
         tzname = request.COOKIES.get(TIMEZONE_COOKIE_NAME)
         if tzname:
             try:
-                timezone.activate(ZoneInfo(tzname))
+                timezone.activate(ZoneInfo(unquote(tzname)))
             except (ValueError, ZoneInfoNotFoundError):
                 timezone.deactivate()
         else:
