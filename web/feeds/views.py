@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone as django_tz
 from django.views.decorators.http import require_POST
 from django_q.tasks import async_task
@@ -56,6 +56,8 @@ def _get_top_public_links():
 
 
 def landing(request):
+    if request.user.is_authenticated:
+        return redirect("feeds:dashboard")
     return render(request, "feeds/landing.html", {"public_links": _get_top_public_links()})
 
 
