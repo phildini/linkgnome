@@ -7,6 +7,19 @@ from accounts.models import User
 from feeds.models import ScoredLink, FeedFetchJob
 
 
+class LandingTest(TestCase):
+    def test_landing_shows_homepage_for_anonymous_users(self):
+        response = self.client.get(reverse("feeds:landing"))
+        assert response.status_code == 200
+
+    def test_landing_redirects_authenticated_users_to_dashboard(self):
+        user = User.objects.create_user(username="landing_user", email="l@b.com", password="x")
+        self.client.force_login(user)
+        response = self.client.get(reverse("feeds:landing"))
+        assert response.status_code == 302
+        assert response.url == reverse("feeds:dashboard")
+
+
 class DashboardTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
